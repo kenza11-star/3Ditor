@@ -1,0 +1,131 @@
+<div id="dialog-ai-agent" class="floating-dialog" style="top: 64px; left: 660px; width: 380px; z-index: 58">
+          <div class="dialog-header">
+            <span class="dialog-title" id="aiDialogTitle"><i class="app-icon" data-lucide="bot" id="aiDialogTitleIcon"></i> <span id="aiDialogTitleText">AI Mesh Agent</span></span>
+            <div class="dialog-actions">
+              <button class="dialog-btn" id="btnAIPromptHelpHeader" title="AI Prompting & Tools Guide">
+                <i class="app-icon" data-lucide="book-open"></i>
+              </button>
+              <button class="dialog-btn btn-help" title="Help & Tool Guide" aria-label="Help"><i class="app-icon" data-lucide="help-circle"></i></button>
+              <button class="dialog-btn btn-min" title="Minimize"><i class="app-icon" data-lucide="minus"></i></button>
+              <button class="dialog-btn btn-close" title="Close"><i class="app-icon" data-lucide="x"></i></button>
+            </div>
+          </div>
+
+          <div class="dialog-body ai-agent-body" id="aiAgentBody">
+            <!-- Status & Mode Bar -->
+            <div class="ai-mode-bar">
+              <select id="aiActionModeSelect" class="ai-select tool-select" title="Choose how generated meshes interact with current scene">
+                <option value="create_or_update">Create / Update in Scene</option>
+                <option value="replace_scene">Replace Scene (Clear First)</option>
+              </select>
+            </div>
+
+            <!-- Dedicated Checkbox Options Row -->
+            <div class="ai-checkbox-row" id="aiCheckboxRow">
+              <div>
+              <label class="ai-checkbox-label" title="Generate procedural and seamless textures on created meshes">
+                <input type="checkbox" id="aiCreateTexturesCheckQuick" checked />
+                <span>Textures</span>
+              </label>
+              <label class="ai-checkbox-label" title="Generate normal/bump maps for surface micro-relief and depth">
+                <input type="checkbox" id="aiCreateNormalMapsCheckQuick" checked />
+                <span>Normal Maps</span>
+              </label>
+              </div>
+              <div>
+              <label class="ai-checkbox-label" title="Multi-View Visual Critique: AI inspects a 4-angle + wireframe render of its generation and self-corrects">
+                <input type="checkbox" id="aiVisualCritiqueCheckQuick" />
+                <span>Visual Check</span>
+              </label>
+              <label class="ai-checkbox-label" title="Automatically check generated meshes for coplanar Z-fighting / texture bleeding and self-correct">
+                <input type="checkbox" id="aiCheckZFightingCheckQuick" />
+                <span>Z-Fight Check</span>
+              </label>
+              <label class="ai-checkbox-label" title="Send a screenshot of the current 3D viewport to the vision model">
+                <input type="checkbox" id="aiIncludeViewportCheck" />
+                <span>+ 3D View</span>
+              </label>
+              </div>
+            </div>
+
+            <div class="ai-endpoint-summary" id="aiEndpointSummaryBar">
+              <span class="ai-endpoint-dot" id="aiEndpointStatusDot"></span>
+              <span id="aiEndpointSummaryText"></span>
+              <button type="button" class="ai-link-btn" id="btnOpenAISettingsInline">
+                <i class="app-icon" data-lucide="settings"></i>
+              </button>
+            </div>
+
+            <!-- Quick Example Prompts (Compact Select-like Dropdown with Image Support) -->
+            <div class="ai-quick-prompts-container" id="aiQuickPrompts">
+              <div class="ai-quick-select-wrapper" id="aiQuickSelectWrapper">
+                <button
+                  type="button"
+                  class="ai-quick-select-btn"
+                  id="btnAIQuickSelect"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  title="Choose an AI modeling quick prompt example"
+                >
+                  <span class="ai-quick-select-current" id="aiQuickSelectCurrent">
+                    <span class="ai-quick-select-thumb-preview" id="aiQuickSelectThumb" style="display: none">
+                      <img id="aiQuickSelectThumbImg" src="" alt="" />
+                    </span>
+                    <span class="ai-quick-select-icon" id="aiQuickSelectIcon"><i class="app-icon" data-lucide="sparkles"></i></span>
+                    <span class="ai-quick-select-text" id="aiQuickSelectText">Quick Prompts (Examples)...</span>
+                  </span>
+                  <span class="ai-quick-select-chevron"><i class="app-icon" data-lucide="chevron-down"></i></span>
+                </button>
+
+                <select id="aiQuickPromptSelect" class="ai-quick-native-select" style="display: none;" aria-hidden="true">
+                  <option value="">Quick Prompts (Examples)...</option>
+                </select>
+
+                <div class="ai-quick-select-menu" id="aiQuickPromptMenu" style="display: none;" role="listbox"></div>
+              </div>
+            </div>
+
+            <!-- Chat & Tool Execution Log -->
+            <div id="aiChatLog" class="ai-chat-log"></div>
+
+            <!-- Attached Images Preview Bar -->
+            <div id="aiImageAttachmentsBar" class="ai-image-attachments" style="display: none"></div>
+
+            <!-- Prompt Input & Controls -->
+            <div class="ai-input-area">
+              <textarea
+                id="aiPromptInput"
+                class="ai-prompt-textarea"
+                rows="5"
+                placeholder="Enter a prompt (e.g. 'Build a stone archway' or 'Add a roof to selected mesh')... Sometimes image-to-model works better than text-to-model, use the image tools below. Attach images via button, Drag & Drop or Cmd+V. ⬆ and ⬇ to cycle previous prompts."
+              ></textarea>
+              <div class="ai-controls-row">
+                <div class="ai-controls-left">
+                  <button type="button" class="tool-btn" id="btnAIPromptHelp" title="Prompting Guide: Tips & Available AI Tools">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="book-open"></i></span>
+                  </button>
+                  <button type="button" class="tool-btn" id="btnAIRecordSpeech" title="Voice: Record prompt using Speech-to-Text">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="mic"></i></span>
+                  </button>
+                  <button type="button" class="tool-btn" id="btnAIAttachImage" title="Attach Image: Reference image for Image-to-Mesh">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="image"></i></span>
+                  </button>
+                  <button type="button" class="tool-btn" id="btnAICaptureView" title="Capture View: Attach screenshot of current 3D viewport">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="camera"></i></span>
+                  </button>
+                  <button type="button" class="tool-btn" id="btnAIClearChat" title="Clear Chat: Reset AI conversation history">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="trash-2"></i></span>
+                  </button>
+                </div>
+                <div class="ai-controls-right">
+                  <button type="button" class="tool-btn btn-danger" id="btnAIStop" style="display: none" title="Stop: Cancel running AI generation">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="square"></i></span>
+                  </button>
+                  <button type="button" class="tool-btn btn-primary" id="btnAIGenerate" title="Generate: Run AI Mesh Agent (Enter / Cmd+Enter)">
+                    <span class="btn-icon"><i class="app-icon" data-lucide="send"></i></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

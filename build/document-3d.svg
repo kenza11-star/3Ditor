@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Document Page Background Gradient -->
+    <linearGradient id="docBg" x1="512" y1="120" x2="512" y2="904" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="85%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#e2e8f0" />
+    </linearGradient>
+
+    <!-- Document Shadow -->
+    <filter id="docShadow" x="170" y="90" width="690" height="854" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="20" stdDeviation="18" flood-color="#000000" flood-opacity="0.3" />
+    </filter>
+
+    <!-- Fold Gradient -->
+    <linearGradient id="foldGrad" x1="684" y1="120" x2="824" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#cbd5e1" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Document Sheet -->
+  <path d="M 230 120 L 684 120 L 824 260 L 824 880 C 824 893 813 904 800 904 L 230 904 C 217 904 206 893 206 880 L 206 144 C 206 131 217 120 230 120 Z" fill="url(#docBg)" filter="url(#docShadow)" stroke="#cbd5e1" stroke-width="2" />
+  <!-- Folded Corner -->
+  <path d="M 684 120 L 684 240 C 684 251 693 260 704 260 L 824 260 Z" fill="url(#foldGrad)" />
+
+  <!-- Bold High-Tech 3D Cube in Center -->
+  <g transform="translate(102, 35) scale(0.8)">
+    <polygon points="512,172 806,342 512,512 218,342" fill="#00d2ff" fill-opacity="0.25" />
+    <polygon points="218,342 512,512 512,852 218,682" fill="#1f6feb" fill-opacity="0.38" />
+    <polygon points="512,512 806,342 806,682 512,852" fill="#0c172a" fill-opacity="0.55" />
+
+    <!-- Grid lines -->
+    <g stroke="#00f0ff" stroke-width="12" stroke-linecap="round">
+      <line x1="316" y1="399" x2="610" y2="229" />
+      <line x1="414" y1="455" x2="708" y2="285" />
+      <line x1="316" y1="285" x2="610" y2="455" />
+      <line x1="414" y1="229" x2="708" y2="399" />
+      <line x1="316" y1="399" x2="316" y2="739" />
+      <line x1="414" y1="455" x2="414" y2="795" />
+      <line x1="610" y1="455" x2="610" y2="795" />
+      <line x1="708" y1="399" x2="708" y2="739" />
+    </g>
+
+    <!-- Outer cube -->
+    <path d="M 512 172 L 806 342 L 806 682 L 512 852 L 218 682 L 218 342 Z"
+          fill="none" stroke="#1f6feb" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 512 512 L 512 172 M 512 512 L 218 682 M 512 512 L 806 682"
+          fill="none" stroke="#1f6feb" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Core glow & Nodes -->
+    <circle cx="512" cy="172" r="14" fill="#ffffff" stroke="#00f0ff" stroke-width="3.5" />
+    <circle cx="512" cy="512" r="16" fill="#ffffff" stroke="#00f0ff" stroke-width="4" />
+    <circle cx="218" cy="342" r="12" fill="#ffffff" stroke="#38bdf8" stroke-width="3" />
+    <circle cx="806" cy="342" r="12" fill="#ffffff" stroke="#38bdf8" stroke-width="3" />
+  </g>
+
+  <!-- Format Tag at Bottom -->
+  <rect x="332" y="740" width="360" height="90" rx="24" fill="#1f6feb" />
+  <text x="512" y="802" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="46" font-weight="800" fill="#ffffff" letter-spacing="4">3D MESH</text>
+</svg>

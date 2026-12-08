@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mesh-url": {
+      "url": "http://127.0.0.1:8799/api/mcp/jEpxaomaAXSQPUIFzNwM7H_XTxt5vFPh",
+      "type": "http"
+    },
+    "mesh-oauth": {
+      "url": "http://127.0.0.1:8799/api/mcp",
+      "type": "http"
+    }
+  }
+}

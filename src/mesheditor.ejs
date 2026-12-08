@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html" charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesh Editor</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/%3E%3Cpolyline points='3.27 6.96 12 12.01 20.73 6.96'/%3E%3Cline x1='12' y1='22.08' x2='12' y2='12'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./mesheditor.css" />
+  </head>
+  <body class="layout-dock">
+    <div id="app-container" class="layout-dock">
+      <!-- Hidden file inputs -->
+      <input type="file" id="modelFileInput" class="hidden-input" accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.dae,.babylon,.splat,.spz,.sog,.bin,.png,.jpg,.jpeg,.webp,.bmp,.gif,.tga" multiple />
+      <input type="file" id="importFileInput" class="hidden-input" accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.dae,.babylon,.splat,.spz,.sog,.bin,.png,.jpg,.jpeg,.webp,.bmp,.gif,.tga" multiple />
+      <input type="file" id="textureFileInput" class="hidden-input" accept="image/*" />
+      <input type="file" id="bumpFileInput" class="hidden-input" accept="image/*" />
+      <input type="file" id="aiImageFileInput" class="hidden-input" accept="image/*" multiple />
+      <input type="file" id="embedTextureFileInput" class="hidden-input" accept=".png,.jpg,.jpeg,.webp,image/*" multiple />
+      <input type="file" id="embedAtlasFileInput" class="hidden-input" accept=".png,.jpg,.jpeg,.webp,.json,.tps,.xml,image/*" multiple />
+      <input type="file" id="voxelAtlasFileInput" class="hidden-input" accept=".png,.jpg,.jpeg,.webp,.json,.tps,.xml,image/*" multiple />
+      <input type="file" id="voxelJsonFileInput" class="hidden-input" accept=".json" />
+
+      <!-- Top Toolbar -->
+      <header id="top-toolbar">
+        <button type="button" class="toolbar-brand" id="btnToolbarAbout" title="About Mesh Editor" aria-label="About Mesh Editor">
+          <%- include('../build/app-icon.svg') %>
+        </button>
+
+        <!-- File Operations Menu -->
+        <div class="dropdown-wrapper" id="dropdownFile">
+          <button class="tool-btn dropdown-toggle" id="btnDropdownFile" title="File Operations">
+            <span class="btn-icon"><i class="app-icon" data-lucide="folder"></i></span>
+            <span class="btn-label">File</span>
+            <span class="dropdown-arrow"><i class="app-icon arrow-icon" data-lucide="chevron-down"></i></span>
+          </button>
+          <div class="dropdown-menu" id="menuFile">
+            <button class="dropdown-item" id="btnOpenModel" title="Open 3D Model or scene from disk, replacing the current scene (.glb, .gltf, .obj, .stl, .dae, .babylon)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="folder-open"></i></span>
+              <span class="btn-label">Open...</span>
+            </button>
+            <button
+              class="dropdown-item"
+              id="btnImportModel"
+              title="Import / Append 3D Model from disk into current scene (.glb, .gltf, .obj, .stl, .dae)"
+            >
+              <span class="btn-icon"><i class="app-icon" data-lucide="folder-input"></i></span>
+              <span class="btn-label">Import...</span>
+            </button>
+            <button
+              class="dropdown-item"
+              id="btnSaveBabylonScene"
+              title="Save full scene and editor state (.babylon)"
+            >
+              <span class="btn-icon"><i class="app-icon" data-lucide="save"></i></span>
+              <span class="btn-label">Save Scene</span>
+            </button>
+            <button class="dropdown-item" id="btnExportMenu" title="Export 3D Model">
+              <span class="btn-icon"><i class="app-icon" data-lucide="download"></i></span>
+              <span class="btn-label">Export...</span>
+            </button>
+            <div class="dropdown-divider" id="menuFilePluginsDivider" style="display: none"></div>
+            <div id="menuFilePlugins"></div>
+          </div>
+        </div>
+
+        <!-- Actions Menu -->
+        <div class="dropdown-wrapper" id="dropdownActions">
+          <button class="tool-btn dropdown-toggle" id="btnDropdownActions" title="Actions Menu">
+            <span class="btn-icon"><i class="app-icon" data-lucide="sparkles"></i></span>
+            <span class="btn-label">Actions</span>
+            <span class="dropdown-arrow"><i class="app-icon arrow-icon" data-lucide="chevron-down"></i></span>
+          </button>
+          <div class="dropdown-menu" id="menuActions">
+            <button class="dropdown-item" id="btnFocus" title="Center camera on selection (Key: F)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="crosshair"></i></span>
+              <span class="btn-label">Center Selection</span>
+              <span class="shortcut-tag">F</span>
+            </button>
+            <button class="dropdown-item" id="btnCenterPivot" title="Center pivot to mesh visual center">
+              <span class="btn-icon"><i class="app-icon" data-lucide="target"></i></span>
+              <span class="btn-label">Center Pivot</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btnExtractSubmesh" title="Separate into loose parts or submeshes">
+              <span class="btn-icon"><i class="app-icon" data-lucide="scissors"></i></span>
+              <span class="btn-label">Separate Loose Parts</span>
+            </button>
+            <button class="dropdown-item" id="btnMergeMeshes" title="Merge selected meshes into a single combined mesh">
+              <span class="btn-icon"><i class="app-icon" data-lucide="combine"></i></span>
+              <span class="btn-label">Merge Meshes</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btnGroup" title="Group selected meshes (Cmd+G / Ctrl+G)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="folder-plus"></i></span>
+              <span class="btn-label">Group Meshes</span>
+              <span class="shortcut-tag">⌘G</span>
+            </button>
+            <button class="dropdown-item" id="btnUngroup" title="Ungroup selected group (Cmd+Shift+G / Ctrl+Shift+G)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="folder-minus"></i></span>
+              <span class="btn-label">Ungroup</span>
+              <span class="shortcut-tag">⇧⌘G</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btnCopy" title="Copy selected mesh(es) or group(s) (Cmd+C / Ctrl+C)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="copy"></i></span>
+              <span class="btn-label">Copy</span>
+              <span class="shortcut-tag">⌘C</span>
+            </button>
+            <button class="dropdown-item" id="btnPaste" title="Paste copied mesh(es) or group(s) (Cmd+V / Ctrl+V)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="clipboard-paste"></i></span>
+              <span class="btn-label">Paste</span>
+              <span class="shortcut-tag">⌘V</span>
+            </button>
+            <button class="dropdown-item" id="btnDuplicateSelected" title="Duplicate selected mesh(es) or group(s) (Cmd+D / Ctrl+D)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="copy-plus"></i></span>
+              <span class="btn-label">Duplicate</span>
+              <span class="shortcut-tag">⌘D</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item btn-danger" id="btnDeleteSelected" title="Delete selected mesh or group (Key: Del)">
+              <span class="btn-icon"><i class="app-icon" data-lucide="trash-2"></i></span>
+              <span class="btn-label">Delete Selected</span>
+              <span class="shortcut-tag">Del</span>
+            </button>
+
+          <div class="dropdown-divider"></div>
+            <button class="dropdown-item active" id="btnToggleGrid" title="Toggle ground grid">
+              <span class="btn-icon"><i class="app-icon" data-lucide="grid-3x3"></i></span>
+              <span class="btn-label">Ground Grid</span>
+            </button>
+            <button
+              class="dropdown-item"
+              id="btnCaptureScreenshot"
+              title="Capture screenshot of current scene (Cmd+P / Ctrl+P)"
+            >
+              <span class="btn-icon"><i class="app-icon" data-lucide="camera"></i></span>
+              <span class="btn-label">Capture Screenshot...</span>
+              <span class="shortcut-tag">⌘P</span>
+            </button>
+            
+            <div class="dropdown-divider" id="menuActionsPluginsDivider" style="display: none"></div>
+            <div id="menuActionsPlugins"></div>
+          </div>
+        </div>
+
+        <!-- Tools Menu  -->
+        <div class="dropdown-wrapper" id="dropdownTools">
+          <button
+            class="tool-btn dropdown-toggle"
+            id="btnDropdownTools"
+            type="button"
+            title="Tools & Panels Menu"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            commandfor="menuTools"
+            command="toggle-popover"
+          >
+            <span class="btn-icon"><i class="app-icon" data-lucide="wrench"></i></span>
+            <span class="btn-label">Tools</span>
+            <span class="dropdown-arrow"><i class="app-icon arrow-icon" data-lucide="chevron-down"></i></span>
+          </button>
+          <div class="dropdown-menu tools-root-menu" id="menuTools" popover="auto">
+            <div class="dropdown-menu-list" id="menuToolsList" focusgroup="menu nomemory" aria-labelledby="btnDropdownTools">
+              <!-- Dynamically populated from ToolInterface instances in MeshEditorApp.renderToolsMenu() -->
+              <hr class="dropdown-divider" id="menuToolsPluginsDivider" style="display: none" />
+              <div id="menuToolsPlugins" role="group" aria-label="Plugin Tools"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View Menu -->
+        <div class="dropdown-wrapper" id="dropdownView">
+          <button class="tool-btn dropdown-toggle" id="btnDropdownView" title="View Menu">
+            <span class="btn-icon"><i class="app-icon" data-lucide="eye"></i></span>
+            <span class="btn-label">View</span>
+            <span class="dropdown-arrow"><i class="app-icon arrow-icon" data-lucide="chevron-down"></i></span>
+          </button>
+          <div class="dropdown-menu" id="menuView">
+            <div class="dropdown-header-label">Layout Mode</div>
+            <button class="dropdown-item" id="btnLayoutFloating" title="Floating layout: freely movable windows">
+              <span class="btn-icon"><i class="app-icon" data-lucide="app-window"></i></span>
+              <span class="btn-label">Float</span>
+            </button>
+            <button class="dropdown-item" id="btnLayoutStack" title="Stackpanel layout: neatly docked vertical sidebar">
+              <span class="btn-icon"><i class="app-icon" data-lucide="panel-right"></i></span>
+              <span class="btn-label">Stack</span>
+            </button>
+            <button class="dropdown-item active" id="btnLayoutDock" title="Dock layout: compact round icon bar above a single active tool panel">
+              <span class="btn-icon"><i class="app-icon" data-lucide="dock"></i></span>
+              <span class="btn-label">Dock</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btnToggleFullscreen" title="Enter fullscreen mode">
+              <span class="btn-icon"><i class="app-icon" data-lucide="maximize"></i></span>
+              <span class="btn-label">Fullscreen</span>
+            </button>
+            <div class="dropdown-divider" id="menuViewPluginsDivider" style="display: none"></div>
+            <div id="menuViewPlugins"></div>
+          </div>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- History: Undo & Redo -->
+        <div class="btn-group history-group">
+          <button class="tool-btn" id="btnUndo" title="Undo (Cmd+Z / Ctrl+Z)" disabled>
+            <span class="btn-icon"><i class="app-icon" data-lucide="undo-2"></i></span><span class="btn-label">Undo</span>
+          </button>
+          <button class="tool-btn" id="btnRedo" title="Redo (Cmd+Shift+Z / Ctrl+Y)" disabled>
+            <span class="btn-icon"><i class="app-icon" data-lucide="redo-2"></i></span><span class="btn-label">Redo</span>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Transform Gizmos -->
+        <div class="btn-group gizmo-group">
+          <button class="tool-btn active gizmo-btn" id="btnGizmoTranslate" title="Move (Key: M)">
+            <span class="btn-icon"><i class="app-icon" data-lucide="move"></i></span><span class="btn-badge">M</span>
+          </button>
+          <button class="tool-btn gizmo-btn" id="btnGizmoRotate" title="Rotate (Key: E)">
+            <span class="btn-icon"><i class="app-icon" data-lucide="rotate-cw"></i></span><span class="btn-badge">E</span>
+          </button>
+          <button class="tool-btn gizmo-btn" id="btnGizmoScale" title="Scale (Key: R)">
+            <span class="btn-icon"><i class="app-icon" data-lucide="maximize-2"></i></span><span class="btn-badge">R</span>
+          </button>
+          <button class="tool-btn gizmo-btn" id="btnGizmoBounds" title="Bounds (Key: B)">
+            <span class="btn-icon"><i class="app-icon" data-lucide="box-select"></i></span><span class="btn-badge">B</span>
+          </button>
+        </div>
+
+        <div class="btn-group panel-group">
+          <button class="tool-btn panel-btn" id="btnHelp" title="Help Assistant & Guided Tour">
+            <span class="btn-icon"><i class="app-icon" data-lucide="help-circle"></i></span>
+          </button>
+          <button class="tool-btn panel-btn" id="btnSettings" title="Settings" aria-label="Settings">
+            <span class="btn-icon"><i class="app-icon" data-lucide="settings"></i></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 3D Babylon Canvas -->
+      <canvas id="renderCanvas" tabindex="0"></canvas>
+      <div id="selectionMarquee" class="selection-marquee" style="display: none;"></div>
+      <div id="texturePaintStencilOverlay" class="texpaint-stencil-overlay" style="display: none;">
+        <img id="texturePaintStencilOverlayImg" alt="Stencil Projection Overlay" />
+      </div>
+
+      <!-- MiniCAD Viewport HUD & Smart Dimension Overlays (active only in MiniCAD mode) -->
+      <div id="minicadDimensionOverlays" class="minicad-dimension-overlays"></div>
+      <div id="minicadViewportHud" class="minicad-viewport-hud" style="display: none;" role="region" aria-label="MiniCAD Viewport Controls">
+        <div class="minicad-hud-row">
+          <span class="minicad-hud-badge" id="hudCadProfileBadge">3D Print (mm)</span>
+          <div class="minicad-hud-modes">
+            <button type="button" id="btnHudCadSelect" class="minicad-hud-btn active" title="Select, Move &amp; Smart Snap">Align</button>
+            <button type="button" id="btnHudCadPushPull" class="minicad-hud-btn" title="Drag any face to Push/Pull">Push/Pull</button>
+            <button type="button" id="btnHudCadBox" class="minicad-hud-btn" title="Click floor or face to place Box">+Box</button>
+            <button type="button" id="btnHudCadCyl" class="minicad-hud-btn" title="Click floor or face to place Cylinder">+Cyl</button>
+            <button type="button" id="btnHudCadHole" class="minicad-hud-btn" title="Click any face to punch hardware hole">Hole</button>
+          </div>
+          <button type="button" id="btnHudCadClose" class="minicad-hud-close" title="Exit MiniCAD Viewport Mode">Done</button>
+        </div>
+        <div class="minicad-hud-row minicad-hud-subrow">
+          <span id="hudCadHoverBadge" class="minicad-hud-hover">Hover any face to snap, push/pull, or punch holes</span>
+          <div id="hudCadDimsRow" class="minicad-hud-dims" style="display: none;">
+            <label>W <input type="number" id="hudCadDimW" step="0.5" min="1" /></label>
+            <label>H <input type="number" id="hudCadDimH" step="0.5" min="1" /></label>
+            <label>D <input type="number" id="hudCadDimD" step="0.5" min="1" /></label>
+            <span class="minicad-hud-unit">mm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Program Startup 3D Mesh Loading Animation -->
+      <div id="appStartupLoader" class="me-loader-overlay me-startup-loader" role="status" aria-live="polite">
+        <div class="me-loader-ambient-glow"></div>
+        <div class="me-loader-content">
+          <div class="me-mesh-stage" aria-hidden="true">
+            <div class="me-orbit-ring me-orbit-ring-1"></div>
+            <div class="me-orbit-ring me-orbit-ring-2"></div>
+            <div class="me-orbit-ring me-orbit-ring-3"></div>
+            <div class="me-3d-scene">
+              <div class="me-3d-mesh-assembly">
+                <div class="me-mesh-face me-face-front"><span></span></div>
+                <div class="me-mesh-face me-face-back"><span></span></div>
+                <div class="me-mesh-face me-face-right"><span></span></div>
+                <div class="me-mesh-face me-face-left"><span></span></div>
+                <div class="me-mesh-face me-face-top"><span></span></div>
+                <div class="me-mesh-face me-face-bottom"><span></span></div>
+                <div class="me-inner-octahedron">
+                  <div class="me-octa-plane me-octa-1"></div>
+                  <div class="me-octa-plane me-octa-2"></div>
+                  <div class="me-octa-plane me-octa-3"></div>
+                </div>
+              </div>
+            </div>
+            <div class="me-ground-holo-grid">
+              <div class="me-laser-scan"></div>
+            </div>
+          </div>
+          <div class="me-loader-info">
+            <div class="me-loader-title">
+              <span class="me-loader-badge">Loading</span>
+              <span>Mesh Editor</span>
+            </div>
+            <div class="me-loader-status" id="startupLoaderText">Initializing 3D Workspace & Tools...</div>
+            <div class="me-loader-progress-row">
+              <progress aria-label="Application startup progress" class="loading-spinner me-startup-spinner"></progress>
+              <div class="me-loader-bar-track">
+                <div class="me-loader-bar-fill" id="startupLoaderBar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Babylon Scene Initialization & Mesh Loading Overlay -->
+      <div id="sceneInitLoader" class="me-loader-overlay me-scene-loader" role="status" aria-live="polite">
+        <div class="me-scene-loader-card">
+          <div class="me-icosahedron-stage" aria-hidden="true">
+            <div class="me-gizmo-arc me-gizmo-arc-x"></div>
+            <div class="me-gizmo-arc me-gizmo-arc-y"></div>
+            <div class="me-gizmo-arc me-gizmo-arc-z"></div>
+            <svg class="me-icosahedron-svg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="meMeshFacetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--accent-active)" stop-opacity="0.58" />
+                  <stop offset="100%" stop-color="var(--accent-active)" stop-opacity="0.08" />
+                </linearGradient>
+                <radialGradient id="meMeshCoreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--accent-active)" stop-opacity="0.65" />
+                  <stop offset="100%" stop-color="var(--accent-active)" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="100" cy="100" r="72" fill="url(#meMeshCoreGlow)" class="me-mesh-core-pulse" />
+              <g class="me-mesh-back-edges">
+                <polygon points="100,24 166,62 100,68" />
+                <polygon points="100,24 34,62 100,68" />
+                <polygon points="34,62 34,138 100,132" />
+                <polygon points="166,62 166,138 100,132" />
+                <polygon points="34,138 100,176 100,132" />
+                <polygon points="166,138 100,176 100,132" />
+              </g>
+              <g class="me-mesh-facets">
+                <polygon class="me-facet me-facet-1" points="100,24 58,78 142,78" />
+                <polygon class="me-facet me-facet-2" points="100,24 34,62 58,78" />
+                <polygon class="me-facet me-facet-3" points="100,24 142,78 166,62" />
+                <polygon class="me-facet me-facet-4" points="34,62 34,138 58,78" />
+                <polygon class="me-facet me-facet-5" points="166,62 142,78 166,138" />
+                <polygon class="me-facet me-facet-6" points="58,78 142,78 100,134" />
+                <polygon class="me-facet me-facet-7" points="34,138 58,78 100,134" />
+                <polygon class="me-facet me-facet-8" points="166,138 100,134 142,78" />
+                <polygon class="me-facet me-facet-9" points="34,138 100,176 100,134" />
+                <polygon class="me-facet me-facet-10" points="166,138 100,134 100,176" />
+              </g>
+              <g class="me-mesh-wireframe">
+                <polygon points="100,24 166,62 166,138 100,176 34,138 34,62" />
+                <polygon points="58,78 142,78 100,134" />
+                <line x1="100" y1="24" x2="58" y2="78" />
+                <line x1="100" y1="24" x2="142" y2="78" />
+                <line x1="34" y1="62" x2="58" y2="78" />
+                <line x1="166" y1="62" x2="142" y2="78" />
+                <line x1="34" y1="138" x2="58" y2="78" />
+                <line x1="166" y1="138" x2="142" y2="78" />
+                <line x1="34" y1="138" x2="100" y2="134" />
+                <line x1="166" y1="138" x2="100" y2="134" />
+                <line x1="100" y1="176" x2="100" y2="134" />
+              </g>
+              <g class="me-mesh-vertices">
+                <circle cx="100" cy="24" r="4" />
+                <circle cx="166" cy="62" r="3.5" />
+                <circle cx="166" cy="138" r="3.5" />
+                <circle cx="100" cy="176" r="4" />
+                <circle cx="34" cy="138" r="3.5" />
+                <circle cx="34" cy="62" r="3.5" />
+                <circle cx="58" cy="78" r="4.5" />
+                <circle cx="142" cy="78" r="4.5" />
+                <circle cx="100" cy="134" r="4.5" />
+              </g>
+            </svg>
+          </div>
+          <div class="me-scene-loader-hud">
+            <div class="me-scene-loader-header">
+              <progress aria-label="Babylon scene initialization" class="loading-spinner me-scene-spinner"></progress>
+              <span class="me-scene-loader-title" id="sceneLoaderTitle">Initializing Babylon 3D Scene...</span>
+            </div>
+            <div class="me-scene-loader-sub" id="sceneLoaderSub">WEBGL2 ENGINE • SHADER PIPELINE • MESH GEOMETRY</div>
+          </div>
+          <button
+            type="button"
+            id="btnSceneLoaderStop"
+            class="me-scene-loader-stop"
+            style="display: none"
+            title="Stop AI Generation"
+            aria-label="Stop AI Generation"
+          >
+            <i class="app-icon" data-lucide="square"></i>
+            <span>Stop</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Drag & Drop Overlay -->
+      <div id="dropOverlay">
+        <div class="drop-icon"><i class="app-icon" data-lucide="upload-cloud" style="width: 48px; height: 48px"></i></div>
+        <div class="drop-text">Drop 3D Model Here!</div>
+        <div class="drop-subtext">3D models (.glb, .gltf, .obj, .stl, .dae) or texture images (.png, .jpg, .webp)</div>
+      </div>
+
+      <!-- Outliner Floating Dialog (Hierarchy Tree of Meshes & Submeshes) -->
+      <%- include('./tools/editor/OutlinerEditorTool.ejs') %>
+
+      <!-- Unobtrusive Stackpanel Drawer Toggle -->
+      <button
+        type="button"
+        id="btnStackpanelDrawerToggle"
+        class="stackpanel-drawer-toggle"
+        title="Minimize stackpanel to drawer"
+        aria-label="Minimize stackpanel to drawer"
+        aria-controls="stackpanelRightSidebar"
+        aria-expanded="true"
+      >
+        <i class="app-icon" data-lucide="chevron-right"></i>
+      </button>
+
+      <!-- Right Sidebar Host (wraps Dock icon bar + Stackpanel dialog container) -->
+      <div id="rightSidebarHost" class="right-sidebar-host">
+        <div id="dockToolBarSlot" class="dock-toolbar-slot">
+          <div id="dockToolBar" class="dock-toolbar" role="tablist" aria-label="Active Tools Dock"></div>
+        </div>
+        <!-- Floating HTML Dialog Containers for dat.GUI (wrapped for Stackpanel & Dock modes) -->
+        <div id="stackpanelRightSidebar" class="stackpanel-sidebar">
+        <%- include('./tools/editor/AIAgentEditorTool.ejs') %>
+        <%- include('./tools/editor/CreatePrimitiveEditorTool.ejs') %>
+        <%- include('./tools/editor/MiniCadEditorTool.ejs') %>
+        <%- include('./tools/editor/FacetEditorTool.ejs') %>
+        <%- include('./tools/editor/SculptEditorTool.ejs') %>
+        <%- include('./tools/editor/VoxelPainterEditorTool.ejs') %>
+        <%- include('./tools/editor/PathExtrusionEditorTool.ejs') %>
+        <%- include('./tools/editor/CSGEditorTool.ejs') %>
+        <%- include('./tools/editor/MeshPropertiesEditorTool.ejs') %>
+        <%- include('./tools/editor/MaterialEditorTool.ejs') %>
+        <%- include('./tools/editor/UVUnwrapEditorTool.ejs') %>
+        <%- include('./tools/editor/BakingEditorTool.ejs') %>
+        <%- include('./tools/editor/TextureOptimizerEditorTool.ejs') %>
+        <%- include('./tools/editor/CompressModelEditorTool.ejs') %>
+        <%- include('./tools/editor/SceneEnvironmentEditorTool.ejs') %>
+        <%- include('./tools/editor/AnimationPlayerEditorTool.ejs') %>
+        <%- include('./tools/editor/RiggingEditorTool.ejs') %>
+        <%- include('./tools/editor/AITextureEditorTool.ejs') %>
+        <%- include('./tools/editor/TextMeshEditorTool.ejs') %>
+        <%- include('./tools/editor/DecalEditorTool.ejs') %>
+        <%- include('./tools/editor/TexturePaintEditorTool.ejs') %>
+        <%- include('./tools/editor/HeightmapEditorTool.ejs') %>
+        <%- include('./tools/editor/GaussianSplatEditorTool.ejs') %>
+        <%- include('./tools/editor/NodeGraphEditorTool.ejs') %>
+        </div>
+      </div>
+
+      <!-- Touch & Compact Viewport Controls (shown automatically on touch / <= 1024px viewports) -->
+      <div id="touchViewportControls" class="touch-viewport-controls" role="toolbar" aria-label="Touch Viewport Controls">
+        <button type="button" class="touch-ctrl-btn active" id="btnTouchModeOrbit" title="1-Finger Drag: Orbit Camera">
+          <i class="app-icon" data-lucide="rotate-3d"></i>
+          <span>Orbit</span>
+        </button>
+        <button type="button" class="touch-ctrl-btn" id="btnTouchModeRect" title="1-Finger Drag: Rectangle Box Selection">
+          <i class="app-icon" data-lucide="box-select"></i>
+          <span>Box Select</span>
+        </button>
+        <div class="touch-ctrl-divider"></div>
+        <button type="button" class="touch-ctrl-btn" id="btnTouchMultiSelect" title="Toggle additive multi-selection (replaces Shift/Cmd)">
+          <i class="app-icon" data-lucide="layers"></i>
+          <span>+Select</span>
+        </button>
+        <button type="button" class="touch-ctrl-btn" id="btnTouchSnap" title="Toggle grid & angle snapping (replaces Cmd/Ctrl)">
+          <i class="app-icon" data-lucide="magnet"></i>
+          <span>Snap</span>
+        </button>
+        <button type="button" class="touch-ctrl-btn" id="btnTouchFocus" title="Center camera on selection">
+          <i class="app-icon" data-lucide="crosshair"></i>
+          <span>Focus</span>
+        </button>
+      </div>
+
+      <!-- Bottom Status Bar -->
+      <footer id="bottom-bar">
+        <div class="status-left">
+          <span class="status-badge" id="statusIndicator"></span>
+          <span class="status-message" id="statusText">Ready. Drag a 3D file here or click "Open".</span>
+        </div>
+
+        <div class="status-center">
+          <span><span class="shortcut-tag">Left Click</span> Select / Gizmo</span>
+          <span><span class="shortcut-tag">Right Click</span> Orbit Camera</span>
+          <span><span class="shortcut-tag">W A S D</span> Fly Camera</span>
+          <span><span class="shortcut-tag">Del</span> Delete Selected</span>
+        </div>
+
+        <div class="status-right">
+          <div class="stats-item"><span>Selected:</span> <strong id="statsSelection">None</strong></div>
+          <div class="stats-item"><span>Meshes:</span> <strong id="statsMeshes">0</strong></div>
+          <div class="stats-item"><span>Polygons:</span> <strong id="statsPolys">0</strong></div>
+        </div>
+      </footer>
+
+      <!-- Tool Help Guide Modal Popup -->
+      <div id="toolHelpModal">
+        <div class="tool-help-dialog" role="dialog" aria-modal="true" aria-labelledby="toolHelpTitle">
+          <div class="tool-help-header">
+            <div class="tool-help-title-group">
+              <span class="tool-help-icon" id="toolHelpIcon"><i class="app-icon" data-lucide="help-circle"></i></span>
+              <div class="tool-help-title-col">
+                <div class="tool-help-title-row">
+                  <h3 class="tool-help-title" id="toolHelpTitle">Tool Guide</h3>
+                  <span class="tool-help-badge" id="toolHelpBadge">3D Tool</span>
+                </div>
+                <div class="tool-help-desc" id="toolHelpDesc">Tool overview and capabilities guide.</div>
+              </div>
+            </div>
+            <button class="dialog-btn btn-close" id="btnCloseToolHelp" title="Close Guide"><i class="app-icon" data-lucide="x"></i></button>
+          </div>
+          <div class="tool-help-body" id="toolHelpBody"></div>
+          <div class="tool-help-footer">
+            <button class="tool-btn btn-primary" id="btnDoneToolHelp">Got it!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Prompting Guide & Modeling Tools Directory Modal Dialog -->
+      <div id="promptHelpModal">
+        <div class="prompt-help-dialog" role="dialog" aria-modal="true" aria-labelledby="promptHelpTitle">
+          <div class="prompt-help-header">
+            <div class="prompt-help-title-group">
+              <span class="prompt-help-icon" id="promptHelpIcon"><i class="app-icon" data-lucide="book-open"></i></span>
+              <div class="prompt-help-title-col">
+                <div class="prompt-help-title-row">
+                  <h3 class="prompt-help-title" id="promptHelpTitle">AI Prompting &amp; Tools Guide</h3>
+                  <span class="prompt-help-badge" id="promptHelpBadge">AI Mesh Modeler</span>
+                </div>
+                <div class="prompt-help-desc" id="promptHelpDesc">Comprehensive guide for crafting 3D prompts and full directory of available modeling tools.</div>
+              </div>
+            </div>
+            <button class="dialog-btn btn-close" id="btnClosePromptHelp" title="Close Guide"><i class="app-icon" data-lucide="x"></i></button>
+          </div>
+
+          <!-- Navigation Tabs -->
+          <div class="prompt-help-tabs" id="promptHelpTabs">
+            <button type="button" class="prompt-tab-btn active" data-tab="guide">
+              <i class="app-icon" data-lucide="wand-2"></i> Prompting Guide
+            </button>
+            <button type="button" class="prompt-tab-btn" data-tab="tools">
+              <i class="app-icon" data-lucide="wrench"></i> Available AI Tools <span class="tab-badge" id="promptHelpToolCountBadge">45</span>
+            </button>
+            <button type="button" class="prompt-tab-btn" data-tab="examples">
+              <i class="app-icon" data-lucide="sparkles"></i> Prompt Templates
+            </button>
+          </div>
+
+          <div class="prompt-help-body" id="promptHelpBody">
+            <!-- Tab 1: Prompting Guide -->
+            <div class="prompt-tab-pane active" id="tabPaneGuide">
+              <div class="prompt-guide-section">
+                <h4><i class="app-icon" data-lucide="bot"></i> How the AI Agent Uses 3D Tools</h4>
+                <p>
+                  The <strong>AI Mesh Agent</strong> is an autonomous 3D modeler with direct access to specialized Babylon.js modeling functions.
+                  Instead of generating a static black-box mesh, it constructs geometry step-by-step using parameters you describe.
+                  You can let the AI pick appropriate tools automatically, or you can <strong>explicitly instruct it which tools to execute</strong> for pinpoint precision.
+                </p>
+              </div>
+
+              <div class="prompt-guide-section">
+                <h4><i class="app-icon" data-lucide="terminal"></i> Referencing Tools in Your Prompts</h4>
+                <p>
+                  You can reference tools by their exact function identifier (such as <code>modeler_create_lathe</code>, <code>modeler_boolean_operation</code>, <code>modeler_create_wall</code>, <code>modeler_solidify_mesh</code>)
+                  or by their natural modeling names (e.g. <em>lathe, boolean subtract, solidify wall thickness, facet inset</em>).
+                </p>
+                <div class="prompt-example-card">
+                  <div class="example-label">Example 1: Rotational Lathe Body</div>
+                  <code>"Use modeler_create_lathe with 16 points to build a ceramic vase with a fluted neck, then apply a glazed porcelain material."</code>
+                </div>
+                <div class="prompt-example-card">
+                  <div class="example-label">Example 2: Parametric Architecture</div>
+                  <code>"Build a stone gateway using modeler_create_wall, cut an arched doorway with modeler_create_arch, and add a pediment roof with modeler_create_roof."</code>
+                </div>
+                <div class="prompt-example-card">
+                  <div class="example-label">Example 3: CSG Carving &amp; Inset</div>
+                  <code>"Create a rounded casing with modeler_create_rounded_box, carve a cylinder with modeler_boolean_operation (subtract), and apply bevel modifier."</code>
+                </div>
+              </div>
+
+              <div class="prompt-guide-section">
+                <h4><i class="app-icon" data-lucide="compass"></i> 5 Rules for High-Fidelity 3D Prompts</h4>
+                <ul class="prompt-rules-list">
+                  <li>
+                    <strong>1. Bottom-Alignment &amp; Grounding (Y = 0):</strong> Babylon.js uses Y-up. Mention that objects stand on ground at Y = 0 (bottom-aligned) so bases and feet stay flat on the ground plane.
+                  </li>
+                  <li>
+                    <strong>2. Part Hierarchy &amp; Polygon Budget:</strong> Deconstruct objects into Primary volumes (torso, main walls: ~50-65% budget), Secondary parts (limbs, roof: ~25-35%), and Tertiary details (eyes, rivets, bolts, trim: &lt;15%). Small parts should use <code>detailTier: "tertiary"</code>.
+                  </li>
+                  <li>
+                    <strong>3. Beveled Hard Surfaces:</strong> Real-world objects have beveled edges that catch highlights. Request rounded edges (<code>modeler_create_rounded_box</code>) or bevel radius rather than raw sharp cubes.
+                  </li>
+                  <li>
+                    <strong>4. PBR Materials &amp; Normal Maps:</strong> Specify roughness (0.1–0.2 for glossy, 0.8–0.95 for matte stone/wood), metallic values (0.85+ for steel/gold), and procedural styles (<code>cobblestone</code>, <code>wood</code>, <code>marble</code>, <code>tiles</code>, <code>metal</code>, <code>sand</code>) or normal maps for micro-surface relief.
+                  </li>
+                  <li>
+                    <strong>5. Modifying Existing Meshes:</strong> Select an existing mesh in the 3D viewport, then prompt adjustments (e.g. <em>"Scale this mesh by 1.2 on X, separate loose parts, and change material to gold"</em>).
+                  </li>
+                </ul>
+              </div>
+
+              <div class="prompt-guide-section">
+                <h4><i class="app-icon" data-lucide="camera"></i> Multimodal Prompting: Vision &amp; Screenshots</h4>
+                <p>
+                  Attach concept art, photos, or diagrams using the Image button or Drag &amp; Drop.
+                  Click the <strong>Camera button</strong> to attach an instant snapshot of your current 3D viewport so the vision model can visually inspect proportions, alignment, and silhouettes.
+                </p>
+              </div>
+            </div>
+
+            <!-- Tab 2: Available AI Tools (Searchable List / Table) -->
+            <div class="prompt-tab-pane" id="tabPaneTools" style="display: none;">
+              <div class="prompt-tools-filter-bar">
+                <div class="prompt-tools-search-wrap">
+                  <i class="app-icon" data-lucide="search"></i>
+                  <input
+                    type="text"
+                    id="promptToolSearchInput"
+                    class="tool-input prompt-tools-search-input"
+                    placeholder="Search tools by name, category or description (e.g. lathe, boolean, wall, uv, voxel)..."
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button type="button" class="prompt-tools-clear-search" id="btnClearPromptToolSearch" style="display: none;" title="Clear search">&times;</button>
+                </div>
+                <div class="prompt-category-chips" id="promptCategoryChips">
+                  <button type="button" class="prompt-category-chip active" data-category="all">All</button>
+                  <button type="button" class="prompt-category-chip" data-category="shapes">Shapes &amp; Primitives</button>
+                  <button type="button" class="prompt-category-chip" data-category="architecture">Architecture</button>
+                  <button type="button" class="prompt-category-chip" data-category="modifiers">CSG &amp; Modifiers</button>
+                  <button type="button" class="prompt-category-chip" data-category="facet">Facet Modeling</button>
+                  <button type="button" class="prompt-category-chip" data-category="materials">Materials &amp; UV</button>
+                  <button type="button" class="prompt-category-chip" data-category="voxels">Voxels</button>
+                  <button type="button" class="prompt-category-chip" data-category="transforms">Transforms &amp; Rigging</button>
+                  <button type="button" class="prompt-category-chip" data-category="workflow">Scene &amp; Workflow</button>
+                </div>
+                <div class="prompt-tools-status-row">
+                  <span id="promptToolsCount" class="prompt-tools-count">Loading tools...</span>
+                </div>
+              </div>
+
+              <div class="prompt-tools-list" id="promptToolsList">
+                <!-- Dynamically populated from ToolRegistry.getAll() -->
+              </div>
+            </div>
+
+            <!-- Tab 3: Prompt Templates & Examples -->
+            <div class="prompt-tab-pane" id="tabPaneExamples" style="display: none;">
+              <div class="prompt-templates-container" id="promptTemplatesContainer">
+                <!-- Templates rendered here -->
+              </div>
+            </div>
+          </div>
+
+          <div class="prompt-help-footer">
+            <div class="prompt-help-footer-hint">
+              <i class="app-icon" data-lucide="info"></i>
+              <span>Click <strong>Insert</strong> on any tool or template to insert it into your prompt input.</span>
+            </div>
+            <button class="tool-btn btn-primary" id="btnDonePromptHelp">Got it!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Help Assistant Modal Dialog (Task Guides, Search & Guided Tour Launcher) -->
+      <dialog id="helpModal" class="help-assistant-dialog" closedby="any" aria-labelledby="helpAssistantTitle">
+        <div class="modal-header help-assistant-header">
+          <div class="help-assistant-title-group">
+            <span class="help-assistant-badge-icon"><i class="app-icon" data-lucide="graduation-cap"></i></span>
+            <div class="help-assistant-title-col">
+              <div class="help-assistant-title-row">
+                <h3 id="helpAssistantTitle">Mesh Editor Help Assistant</h3>
+                <span class="help-assistant-pill">Task Guides &amp; Tour</span>
+              </div>
+              <p class="help-assistant-subtitle">Plain-English guides organized by what you want to create, edit, convert, or automate.</p>
+            </div>
+          </div>
+          <div class="help-assistant-header-actions">
+            <button type="button" class="tool-btn help-tour-launch-btn" id="btnHelpStartTourHeader">
+              <span class="btn-icon"><i class="app-icon" data-lucide="play"></i></span>
+              <span class="btn-label">Start Guided Tour</span>
+            </button>
+            <button type="button" class="dialog-btn btn-close" id="btnCloseHelp" title="Close Help Assistant" aria-label="Close Help Assistant">
+              <i class="app-icon" data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="help-assistant-shell">
+          <aside class="help-assistant-sidebar" aria-label="Help Topics">
+            <div class="help-search-wrap">
+              <i class="app-icon help-search-icon" data-lucide="search"></i>
+              <input
+                type="search"
+                id="helpAssistantSearchInput"
+                class="tool-input help-search-input"
+                placeholder="Search tasks, tools, keys..."
+                aria-label="Search help topics and shortcuts"
+                autocomplete="off"
+                spellcheck="false"
+                autofocus
+              />
+              <button type="button" class="help-search-clear" id="btnClearHelpSearch" title="Clear search" aria-label="Clear search" style="display: none;">&times;</button>
+            </div>
+
+            <div class="help-nav-list" id="helpAssistantNav" role="tablist" focusgroup="tablist nomemory" aria-label="Help Topics" aria-orientation="vertical">
+              <!-- Populated dynamically by HelpModalService.initHelpAssistant() -->
+            </div>
+          </aside>
+
+          <main class="help-assistant-stage" id="helpAssistantStage">
+            <div id="helpAssistantPanes" class="help-assistant-panes">
+              <!-- Populated dynamically by HelpModalService.initHelpAssistant() -->
+            </div>
+            <div id="helpSearchResultsPane" class="help-search-results" style="display: none;"></div>
+          </main>
+        </div>
+
+        <div class="modal-footer help-assistant-footer">
+          <label class="help-first-visit-toggle" for="chkHelpShowOnNextVisit">
+            <input type="checkbox" id="chkHelpShowOnNextVisit" />
+            <span>Show Help Assistant again on next visit</span>
+          </label>
+          <div class="help-assistant-footer-actions">
+            <button type="button" class="tool-btn" id="btnHelpStartTourFooter">
+              <span class="btn-icon"><i class="app-icon" data-lucide="compass"></i></span>
+              <span class="btn-label">Guided Tour</span>
+            </button>
+            <button type="button" class="tool-btn btn-primary" id="btnHelpDone">Got it!</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Non-Modal Interactive Guided Tour Spotlight & Popover -->
+      <div id="helpTourSpotlight" class="help-tour-spotlight" aria-hidden="true" style="display: none;"></div>
+      <dialog id="helpTourPopover" class="help-tour-popover" popover="manual" aria-labelledby="helpTourStepTitle">
+        <div class="help-tour-header">
+          <div class="help-tour-badge-row">
+            <span class="help-tour-icon" id="helpTourStepIcon"><i class="app-icon" data-lucide="compass"></i></span>
+            <span class="help-tour-badge" id="helpTourStepBadge">1 of 6</span>
+          </div>
+          <button type="button" class="dialog-btn btn-close" id="btnCloseTour" title="Exit Guided Tour" aria-label="Exit Guided Tour">
+            <i class="app-icon" data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="help-tour-body">
+          <h4 class="help-tour-title" id="helpTourStepTitle">Your 3D Workspace</h4>
+          <p class="help-tour-desc" id="helpTourStepDesc"></p>
+          <div class="help-tour-tip" id="helpTourStepTip"></div>
+          <div class="help-tour-step-action" id="helpTourStepActionWrap" style="display: none;"></div>
+        </div>
+        <div class="help-tour-footer">
+          <div class="help-tour-dots" id="helpTourDots" aria-label="Tour progress"></div>
+          <div class="help-tour-nav">
+            <button type="button" class="tool-btn help-tour-btn-ghost" id="btnTourOpenHub">Help Hub</button>
+            <button type="button" class="tool-btn" id="btnTourPrev">Back</button>
+            <button type="button" class="tool-btn btn-primary" id="btnTourNext">Next</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- About Modal Dialog -->
+      <div id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+        <div class="modal-content about-modal-content">
+          <div class="modal-header">
+            <h3 id="aboutModalTitle"><i class="app-icon" data-lucide="info"></i> About Mesh Editor</h3>
+            <button type="button" class="dialog-btn btn-close" id="btnCloseAbout" title="Close" aria-label="Close"><i class="app-icon" data-lucide="x"></i></button>
+          </div>
+          <div class="modal-body about-modal-body">
+            <div class="about-hero">
+              <div class="about-app-icon">
+                <%- include('../build/app-icon.svg') %>
+              </div>
+              <div class="about-app-heading">
+                <div class="about-app-name"><%= appMetadata.name %></div>
+                <span class="about-version-badge">v<%= appMetadata.version %></span>
+              </div>
+            </div>
+            <p class="about-description"><%= appMetadata.description %></p>
+            <div class="about-meta-list">
+              <div class="about-meta-row">
+                <span class="about-meta-label">Author</span>
+                <span class="about-meta-value"><%= appMetadata.author %></span>
+              </div>
+              <div class="about-meta-row">
+                <span class="about-meta-label">License</span>
+                <span class="about-meta-value"><%= appMetadata.license %></span>
+              </div>
+              <div class="about-meta-row">
+                <span class="about-meta-label">Homepage</span>
+                <a class="about-meta-link" href="<%= appMetadata.homepage %>" target="_blank" rel="noopener noreferrer">
+                  <span><%= appMetadata.homepage %></span>
+                  <i class="app-icon" data-lucide="external-link"></i>
+                </a>
+              </div>
+              <div class="about-meta-row">
+                <span class="about-meta-label">GitHub</span>
+                <a class="about-meta-link" href="<%= appMetadata.repositoryUrl %>" target="_blank" rel="noopener noreferrer">
+                  <span><%= appMetadata.repositoryUrl %></span>
+                  <i class="app-icon" data-lucide="external-link"></i>
+                </a>
+              </div>
+              <div class="about-meta-row">
+                <span class="about-meta-label">Issues</span>
+                <a class="about-meta-link" href="<%= appMetadata.bugsUrl %>" target="_blank" rel="noopener noreferrer">
+                  <span><%= appMetadata.bugsUrl %></span>
+                  <i class="app-icon" data-lucide="external-link"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="tool-btn btn-primary" id="btnAboutDone">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Modal Dialog -->
+      <dialog id="settingsModal" class="settings-dialog" closedby="any" aria-labelledby="settingsModalTitle">
+        <div class="modal-header settings-modal-header">
+          <h3 id="settingsModalTitle"><i class="app-icon" data-lucide="settings"></i> Settings</h3>
+          <button type="button" class="dialog-btn btn-close" id="btnCloseSettings" title="Close" aria-label="Close Settings">
+            <i class="app-icon" data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="settings-tabs" role="tablist" focusgroup="tablist nomemory" aria-label="Settings Categories">
+          <button
+            type="button"
+            role="tab"
+            class="settings-tab-btn active"
+            id="settingsTabBtnEditing"
+            data-settings-tab="editing"
+            aria-selected="true"
+            focusgroupstart
+          >
+            <i class="app-icon" data-lucide="sliders"></i> Editing
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="settings-tab-btn"
+            id="settingsTabBtnAI"
+            data-settings-tab="ai"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <i class="app-icon" data-lucide="bot"></i> AI
+          </button>
+        </div>
+
+        <div class="modal-body settings-modal-body" id="settingsModalBody">
+          <!-- Tab 1: Editing -->
+          <div
+            class="settings-tab-panel"
+            id="settingsTabPanelEditing"
+            role="tabpanel"
+            aria-labelledby="settingsTabBtnEditing"
+          >
+            <div class="settings-tab-panel-inner">
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="grid-3x3"></i> Ground Grid</h4>
+                <div class="setting-item setting-item-toggle">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingGridVisible">Grid visible</label>
+                    <span class="setting-desc">Show or hide the reference ground grid in the 3D viewport</span>
+                  </div>
+                  <input type="checkbox" switch id="settingGridVisible" class="setting-switch" autofocus />
+                </div>
+
+                <div class="setting-item">
+                  <div class="setting-header">
+                    <div class="setting-info">
+                      <label class="setting-label" for="settingGridSizeRange">Grid Size</label>
+                      <span class="setting-desc">Dimensions of the ground plane reference grid</span>
+                    </div>
+                    <div class="setting-value-group">
+                      <input type="number" id="settingGridSizeNum" class="tool-number setting-number" min="5" max="200" step="5" value="20" aria-label="Grid Size" />
+                      <span class="setting-unit">units</span>
+                    </div>
+                  </div>
+                  <input type="range" id="settingGridSizeRange" class="setting-range" min="5" max="200" step="5" value="20" />
+                </div>
+
+                <div class="setting-item setting-item-color">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingGridLineColor">Grid Line Color</label>
+                    <span class="setting-desc">Color of major and minor ground grid lines</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-hex" id="settingGridLineColorHex">#3299FD</span>
+                    <input type="color" id="settingGridLineColor" class="setting-color-input" value="#3299fd" />
+                  </div>
+                </div>
+
+                <div class="setting-item setting-item-color is-transparent-fill" id="settingGridFillColorItem">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingGridFillColor">Grid Fill Color</label>
+                    <span class="setting-desc">Surface fill color between ground grid lines</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-badge" id="settingGridFillTransparentBadge">Transparent</span>
+                    <span class="setting-color-hex" id="settingGridFillColorHex">#FFFFFF</span>
+                    <input type="color" id="settingGridFillColor" class="setting-color-input" value="#ffffff" />
+                  </div>
+                </div>
+
+                <div class="setting-item setting-item-toggle">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingGridFillTransparent">Transparent Grid Fill</label>
+                    <span class="setting-desc">Hide the surface fill so only grid lines are rendered</span>
+                  </div>
+                  <input type="checkbox" switch id="settingGridFillTransparent" class="setting-switch" checked />
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="camera"></i> Navigation &amp; Snapping</h4>
+                <div class="setting-item">
+                  <div class="setting-header">
+                    <div class="setting-info">
+                      <label class="setting-label" for="settingCameraSpeedRange">Camera Speed</label>
+                      <span class="setting-desc">Movement multiplier for WASD / Arrow fly navigation</span>
+                    </div>
+                    <div class="setting-value-group">
+                      <input type="number" id="settingCameraSpeedNum" class="tool-number setting-number" min="0.1" max="2.0" step="0.05" value="0.4" aria-label="Camera Speed" />
+                      <span class="setting-unit">x</span>
+                    </div>
+                  </div>
+                  <input type="range" id="settingCameraSpeedRange" class="setting-range" min="0.1" max="2.0" step="0.05" value="0.4" />
+                </div>
+
+                <div class="setting-item">
+                  <div class="setting-header">
+                    <div class="setting-info">
+                      <label class="setting-label" for="settingMoveSnapRange">Move Snap</label>
+                      <span class="setting-desc">Position increment when holding Cmd / Ctrl during gizmo drag</span>
+                    </div>
+                    <div class="setting-value-group">
+                      <input type="number" id="settingMoveSnapNum" class="tool-number setting-number" min="0.01" max="50" step="any" value="0.1" aria-label="Move Snap" />
+                      <span class="setting-unit">units</span>
+                    </div>
+                  </div>
+                  <input type="range" id="settingMoveSnapRange" class="setting-range" min="0.01" max="50" step="0.01" value="0.1" />
+                </div>
+
+                <div class="setting-item">
+                  <div class="setting-header">
+                    <div class="setting-info">
+                      <label class="setting-label" for="settingRotateSnapRange">Rotate Snap</label>
+                      <span class="setting-desc">Angle increment when holding Cmd / Ctrl during rotation</span>
+                    </div>
+                    <div class="setting-value-group">
+                      <input type="number" id="settingRotateSnapNum" class="tool-number setting-number" min="1" max="90" step="1" value="5" aria-label="Rotate Snap" />
+                      <span class="setting-unit">°</span>
+                    </div>
+                  </div>
+                  <input type="range" id="settingRotateSnapRange" class="setting-range" min="1" max="90" step="1" value="5" />
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="palette"></i> Selection &amp; Highlight Colors</h4>
+
+                <div class="setting-item setting-item-color">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingMeshSelectionColor">Mesh Selection Color</label>
+                    <span class="setting-desc">Outer glow color for selected meshes and groups</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-hex" id="settingMeshSelectionColorHex">#3399FF</span>
+                    <input type="color" id="settingMeshSelectionColor" class="setting-color-input" value="#3399ff" />
+                  </div>
+                </div>
+
+                <div class="setting-item setting-item-color">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingFaceSelectionColor">Face Selection Color</label>
+                    <span class="setting-desc">Outline color for the active face or quad selection</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-hex" id="settingFaceSelectionColorHex">#FFCC33</span>
+                    <input type="color" id="settingFaceSelectionColor" class="setting-color-input" value="#ffcc33" />
+                  </div>
+                </div>
+
+                <div class="setting-item setting-item-color">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingVertexColor">Vertex Color</label>
+                    <span class="setting-desc">Sphere handle color for unselected vertices</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-hex" id="settingVertexColorHex">#00D9FF</span>
+                    <input type="color" id="settingVertexColor" class="setting-color-input" value="#00d9ff" />
+                  </div>
+                </div>
+
+                <div class="setting-item setting-item-color">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingVertexSelectionColor">Vertex Selection Color</label>
+                    <span class="setting-desc">Sphere handle color for the currently selected vertex</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-hex" id="settingVertexSelectionColorHex">#FFA61A</span>
+                    <input type="color" id="settingVertexSelectionColor" class="setting-color-input" value="#ffa61a" />
+                  </div>
+                </div>
+
+                <div class="setting-item setting-item-color">
+                  <div class="setting-info">
+                    <label class="setting-label" for="settingVoxelToolColor">Voxel Tool Color</label>
+                    <span class="setting-desc">Cursor highlight box color for the Voxel Painter tool</span>
+                  </div>
+                  <div class="setting-color-control">
+                    <span class="setting-color-hex" id="settingVoxelToolColorHex">#FFD91A</span>
+                    <input type="color" id="settingVoxelToolColor" class="setting-color-input" value="#ffd91a" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: AI -->
+          <div
+            class="settings-tab-panel"
+            id="settingsTabPanelAI"
+            role="tabpanel"
+            aria-labelledby="settingsTabBtnAI"
+            hidden="until-found"
+          >
+            <div class="settings-tab-panel-inner">
+              <!-- Section 1: LLM Provider & API Endpoint -->
+              <div class="settings-section">
+                <div class="settings-section-header-row">
+                  <h4 class="settings-section-title"><i class="app-icon" data-lucide="cpu"></i> LLM Provider &amp; API Endpoint</h4>
+                  <div class="settings-section-header-actions">
+                    <span id="aiSettingsStatus" class="ai-settings-status"></span>
+                    <button type="button" class="ai-chip-btn" id="btnTestAIEndpoint" title="Test configured AI endpoint, authentication &amp; model">Test Connection</button>
+                  </div>
+                </div>
+
+                <div class="setting-item">
+                  <div class="ai-preset-header-row">
+                    <span class="ai-field-sublabel">Quick Presets</span>
+                    <span class="ai-field-hint">Select a provider to auto-fill protocol, endpoint URL, and default model.</span>
+                  </div>
+                  <div class="ai-preset-chips" id="aiPresetChips">
+                    <button type="button" class="ai-chip-btn" data-preset="antigravity" title="Local Antigravity Account Bridge (no API key required)">Antigravity</button>
+                    <button type="button" class="ai-chip-btn" data-preset="anthropic" title="Native Anthropic Claude Messages API with Prompt Caching &amp; direct browser CORS">Claude</button>
+                    <button type="button" class="ai-chip-btn" data-preset="gemini-native" title="Native Google Gemini REST API (:generateContent)">Gemini Native</button>
+                    <button type="button" class="ai-chip-btn" data-preset="openai" title="OpenAI Chat Completions API">OpenAI</button>
+                    <button type="button" class="ai-chip-btn" data-preset="openai-responses" title="OpenAI Responses API (/v1/responses) with reasoning effort">Responses API</button>
+                    <button type="button" class="ai-chip-btn" data-preset="openrouter" title="OpenRouter multi-provider gateway">OpenRouter</button>
+                    <button type="button" class="ai-chip-btn" data-preset="ollama-native" title="Local Ollama Native API (/api/chat) with custom context window">Ollama Native</button>
+                    <button type="button" class="ai-chip-btn" data-preset="lmstudio" title="Local LM Studio server">LM Studio</button>
+                  </div>
+
+                  <div class="settings-ai-grid">
+                    <div class="ai-form-group">
+                      <label for="aiProviderPresetSelect">All Provider Presets</label>
+                      <select id="aiProviderPresetSelect" class="ai-select tool-select" title="Choose from all supported Cloud, Native, and Local LLM providers">
+                        <option value="">Custom Endpoint...</option>
+                        <optgroup label="Native APIs (Recommended)">
+                          <option value="antigravity">Antigravity (Local Account Bridge)</option>
+                          <option value="anthropic">Anthropic Claude (Native Messages API)</option>
+                          <option value="gemini-native">Google Gemini Flash (Native API)</option>
+                          <option value="gemini-native-pro">Google Gemini Pro (Native API)</option>
+                          <option value="openai">OpenAI (Chat Completions)</option>
+                          <option value="openai-responses">OpenAI (Responses API)</option>
+                          <option value="azure-openai">Azure OpenAI / AI Foundry</option>
+                        </optgroup>
+                        <optgroup label="Cloud Providers (OpenAI &amp; Anthropic Compatible)">
+                          <option value="openrouter">OpenRouter (Multi-Provider)</option>
+                          <option value="deepseek">DeepSeek (OpenAI API)</option>
+                          <option value="deepseek-anthropic">DeepSeek (Anthropic-Compatible API)</option>
+                          <option value="mistral">Mistral AI</option>
+                          <option value="groq">Groq (Fast Inference)</option>
+                          <option value="xai">xAI (Grok)</option>
+                          <option value="together">Together AI</option>
+                          <option value="fireworks">Fireworks AI</option>
+                          <option value="gemini">Gemini 3 Flash (OpenAI Compat)</option>
+                          <option value="gemini-pro">Gemini 3.1 Pro (OpenAI Compat)</option>
+                        </optgroup>
+                        <optgroup label="Local Servers &amp; CLI Bridges">
+                          <option value="copilot-cli">GitHub Copilot CLI Bridge (Local + Vision)</option>
+                          <option value="ollama-native">Ollama (Native API — Custom Context)</option>
+                          <option value="ollama">Ollama (OpenAI Compat)</option>
+                          <option value="omlx">oMLX (Local Apple Silicon)</option>
+                          <option value="lmstudio">LM Studio (Local)</option>
+                          <option value="llamacpp">llama.cpp Server (Local)</option>
+                          <option value="vllm">vLLM Server (Self-Hosted)</option>
+                          <option value="cli-bridge-claude">Claude Code CLI Bridge (Local)</option>
+                          <option value="cli-bridge-codex">Codex CLI Bridge (Local)</option>
+                          <option value="cli-bridge-gemini">Gemini CLI Bridge (Local)</option>
+                        </optgroup>
+                      </select>
+                    </div>
+
+                    <div class="ai-form-group">
+                      <label for="aiProtocolSelect">API Protocol</label>
+                      <select id="aiProtocolSelect" class="ai-select tool-select" title="Wire protocol used to communicate with the LLM endpoint">
+                        <option value="openai">OpenAI Chat Completions (/v1/chat/completions)</option>
+                        <option value="anthropic">Anthropic / Claude Messages (/v1/messages)</option>
+                        <option value="gemini">Google Gemini Native (:generateContent)</option>
+                        <option value="openai_responses">OpenAI Responses API (/v1/responses)</option>
+                        <option value="ollama_native">Ollama Native (/api/chat)</option>
+                        <option value="azure_openai">Azure OpenAI / AI Foundry (api-key)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div id="aiProtocolHintBox" class="ai-protocol-hint-box" role="note">
+                    <div class="ai-protocol-hint-header">
+                      <span id="aiProtocolAuthBadge" class="ai-protocol-auth-badge">Authorization: Bearer</span>
+                    </div>
+                    <div id="aiProtocolHintText" class="ai-protocol-hint-text">
+                      Universal standard used by OpenAI, OpenRouter, DeepSeek, Mistral, Groq, xAI, Local AI Bridge, LM Studio, oMLX, vLLM, and llama.cpp.
+                    </div>
+                  </div>
+
+                  <div class="settings-ai-grid">
+                    <div class="ai-form-group">
+                      <label for="aiEndpointUrlInput">Base URL</label>
+                      <input
+                        type="text"
+                        id="aiEndpointUrlInput"
+                        class="ai-input"
+                        placeholder="https://api.openai.com/v1"
+                        autocomplete="off"
+                      />
+                    </div>
+
+                    <div class="ai-form-group">
+                      <div class="ai-slider-header" style="margin-bottom: 2px;">
+                        <label for="aiApiKeyInput">API Key</label>
+                        <span id="aiApiKeyRequirementBadge" class="ai-key-req-badge">Optional for local</span>
+                      </div>
+                      <div class="ai-input-row">
+                        <input
+                          type="text"
+                          id="aiApiKeyInput"
+                          class="ai-input api-key-masked"
+                          placeholder="sk-... (optional for local Ollama / LM Studio)"
+                          autocomplete="off"
+                          autocorrect="off"
+                          autocapitalize="none"
+                          spellcheck="false"
+                          data-1p-ignore
+                          data-lpignore="true"
+                          data-bwignore="true"
+                          data-form-type="other"
+                        />
+                        <button type="button" class="ai-icon-btn" id="btnToggleApiKeyVis" title="Show/Hide API Key" aria-label="Show API Key" aria-pressed="false">
+                          <i class="app-icon" data-lucide="eye"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="ai-form-group">
+                    <div class="ai-slider-header" style="margin-bottom: 2px;">
+                      <label for="aiModelSelect">Model</label>
+                      <button type="button" class="ai-link-btn" id="btnToggleCustomModel" style="font-size: 10.5px; color: var(--accent-hover);">Custom ID...</button>
+                    </div>
+                    <div class="ai-input-row">
+                      <select id="aiModelSelect" class="ai-select tool-select" style="flex: 1; min-width: 0;">
+                        <option value="gemini-3.8-flash-medium">gemini-3.8-flash-medium</option>
+                        <option value="gemini-3.8-flash-high">gemini-3.8-flash-high</option>
+                        <option value="gemini-3.8-flash-low">gemini-3.8-flash-low</option>
+                        <option value="gemini-4-argon-medium">gemini-4-argon-medium</option>
+                        <option value="gemini-4-argon-high">gemini-4-argon-high</option>
+                        <option value="gemini-4-argon-low">gemini-4-argon-low</option>
+                        <option value="claude-sonnet-4-5">claude-sonnet-4-5</option>
+                        <option value="claude-opus-4-1">claude-opus-4-1</option>
+                        <option value="claude-sonnet-5-5-medium">claude-sonnet-5-5-medium</option>
+                        <option value="claude-opus-5-5-medium">claude-opus-5-5-medium</option>
+                        <option value="gpt-4o">gpt-4o</option>
+                        <option value="gpt-4.1">gpt-4.1</option>
+                        <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                        <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
+                        <option value="qwen2.5-coder:14b">qwen2.5-coder:14b</option>
+                      </select>
+                      <input
+                        type="text"
+                        id="aiModelInput"
+                        class="ai-input"
+                        placeholder="gpt-4o"
+                        autocomplete="off"
+                        style="display: none; flex: 1; min-width: 0;"
+                      />
+                      <button type="button" class="ai-icon-btn" id="btnFetchAIModels" title="Load available models from endpoint (/models)">
+                        <i class="app-icon" data-lucide="refresh-cw"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Contextual Protocol-Specific Options (shown only when relevant to active protocol) -->
+                  <div id="aiProtocolOptionsContainer" class="ai-protocol-options-box" style="display: none;">
+                    <!-- Anthropic Options -->
+                    <div id="aiProtocolOpts_anthropic" class="ai-protocol-opts-group" style="display: none;">
+                      <div class="settings-ai-grid">
+                        <div class="ai-form-group">
+                          <label class="ai-inline-check-label" for="aiAnthropicCachingCheck">
+                            <input type="checkbox" id="aiAnthropicCachingCheck" checked />
+                            <span>Enable Prompt Caching</span>
+                          </label>
+                          <span class="ai-field-hint">Caches system prompt &amp; 40+ tool schemas to cut latency and token costs.</span>
+                        </div>
+                        <div class="ai-form-group">
+                          <label for="aiAnthropicMaxTokensInput">Max Output Tokens</label>
+                          <input
+                            type="number"
+                            id="aiAnthropicMaxTokensInput"
+                            class="ai-input"
+                            min="256"
+                            max="64000"
+                            step="256"
+                            value="8192"
+                          />
+                          <span class="ai-field-hint">Required by Anthropic Messages API (default: 8192).</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Ollama Native Options -->
+                    <div id="aiProtocolOpts_ollama_native" class="ai-protocol-opts-group" style="display: none;">
+                      <div class="ai-form-group">
+                        <label for="aiOllamaNumCtxSelect">Context Window (num_ctx)</label>
+                        <select id="aiOllamaNumCtxSelect" class="ai-select tool-select">
+                          <option value="8192">8,192 tokens (Low VRAM)</option>
+                          <option value="16384">16,384 tokens (Standard)</option>
+                          <option value="32768" selected>32,768 tokens (Recommended for 40+ tools)</option>
+                          <option value="65536">65,536 tokens (Large Multi-Step Scenes)</option>
+                          <option value="131072">131,072 tokens (Max Context)</option>
+                        </select>
+                        <span class="ai-field-hint">Prevents local Ollama models from truncating the 3D modeling tool definitions.</span>
+                      </div>
+                    </div>
+
+                    <!-- Azure OpenAI Options -->
+                    <div id="aiProtocolOpts_azure_openai" class="ai-protocol-opts-group" style="display: none;">
+                      <div class="ai-form-group">
+                        <label for="aiAzureApiVersionInput">Azure API Version</label>
+                        <input
+                          type="text"
+                          id="aiAzureApiVersionInput"
+                          class="ai-input"
+                          value="2024-10-21"
+                          placeholder="2024-10-21"
+                          autocomplete="off"
+                        />
+                        <span class="ai-field-hint">Appended as <code>?api-version=...</code> to deployment requests (leave blank for Azure AI Foundry <code>/openai/v1</code>).</span>
+                      </div>
+                    </div>
+
+                    <!-- OpenAI Responses API Options -->
+                    <div id="aiProtocolOpts_openai_responses" class="ai-protocol-opts-group" style="display: none;">
+                      <div class="settings-ai-grid">
+                        <div class="ai-form-group">
+                          <label for="aiReasoningEffortSelect">Reasoning Effort</label>
+                          <select id="aiReasoningEffortSelect" class="ai-select tool-select">
+                            <option value="">Auto (Model Default)</option>
+                            <option value="low">Low (Fastest)</option>
+                            <option value="medium">Medium (Balanced)</option>
+                            <option value="high">High (Deep Spatial Reasoning)</option>
+                          </select>
+                          <span class="ai-field-hint">Used by OpenAI reasoning models (o3, o4-mini, GPT-5).</span>
+                        </div>
+                        <div class="ai-form-group">
+                          <label for="aiResponsesMaxTokensInput">Max Output Tokens (Optional)</label>
+                          <input
+                            type="number"
+                            id="aiResponsesMaxTokensInput"
+                            class="ai-input"
+                            min="256"
+                            max="64000"
+                            step="256"
+                            placeholder="Default"
+                          />
+                          <span class="ai-field-hint">Optional upper limit for <code>max_output_tokens</code>.</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="aiEndpointFeedback" class="settings-inline-feedback" role="status" aria-live="polite" style="display: none;"></div>
+                </div>
+              </div>
+
+              <!-- Section 2: Built-in Agent Skills -->
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="sparkles"></i> Built-in Agent Skills</h4>
+                <div id="aiSkillsList" class="ai-skills-list settings-ai-skills-grid"></div>
+              </div>
+
+              <!-- Section 2b: AI Tool Set -->
+              <div class="settings-section">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                  <h4 class="settings-section-title" style="margin: 0;">
+                    <i class="app-icon" data-lucide="wrench"></i> Tool Set
+                    <span id="aiToolSetCount" class="ai-slider-subtext" style="font-weight: 400; margin-left: 6px;"></span>
+                  </h4>
+                  <div class="ai-preset-chips" style="margin: 0;">
+                    <button type="button" class="ai-chip-btn" id="btnAIToolsCorePreset">Core Tools (Default)</button>
+                    <button type="button" class="ai-chip-btn" id="btnAIToolsAllPreset">Enable All</button>
+                  </div>
+                </div>
+                <div class="ai-slider-subtext" style="margin-bottom: 8px;">
+                  Choose which <code>modeler_*</code> tools are sent to the AI model. Keeping only Core Tools enabled reduces prompt size and speeds up generation.
+                </div>
+                <div id="aiToolSetList" class="ai-skills-list settings-ai-skills-grid"></div>
+              </div>
+
+              <!-- Section 3: Global Prompt Suffix -->
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="wand-2"></i> Global Prompt Suffix</h4>
+                <div class="setting-item">
+                  <label class="setting-label" for="aiPromptSuffixInput">Appended Prompt Instructions</label>
+                  <textarea
+                    id="aiPromptSuffixInput"
+                    class="ai-prompt-textarea"
+                    rows="3"
+                    placeholder="Optional text appended to the end of every prompt (e.g., 'Low-poly stylized fantasy art style, flat-shaded, warm lighting')."
+                  ></textarea>
+                  <div class="ai-slider-subtext">
+                    If set, this text is automatically appended to the end of every prompt you send to the AI Agent.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 3: Mesh Generation & Asset Budget -->
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="box"></i> Mesh Generation &amp; Asset Budget</h4>
+
+                <div class="settings-ai-grid">
+                  <div class="setting-item">
+                    <div class="ai-slider-header">
+                      <label class="setting-label" for="aiMinPolyInput">Minimum Polygons</label>
+                      <span class="ai-slider-value" id="aiMinPolyVal">200</span>
+                    </div>
+                    <input
+                      type="range"
+                      id="aiMinPolyInput"
+                      class="ai-slider setting-range"
+                      min="50"
+                      max="5000"
+                      step="50"
+                      value="200"
+                    />
+                    <div class="ai-slider-subtext">Ensures sufficient geometric definition for game models.</div>
+                  </div>
+
+                  <div class="setting-item">
+                    <div class="ai-slider-header">
+                      <label class="setting-label" for="aiMaxPolyInput">Maximum Polygons</label>
+                      <span class="ai-slider-value" id="aiMaxPolyVal">25,000</span>
+                    </div>
+                    <input
+                      type="range"
+                      id="aiMaxPolyInput"
+                      class="ai-slider setting-range"
+                      min="500"
+                      max="500000"
+                      step="500"
+                      value="25000"
+                    />
+                    <div class="ai-preset-chips" id="aiMaxPolyChips" style="margin-top: 2px;">
+                      <button type="button" class="ai-chip-btn" data-poly="2500">2.5k</button>
+                      <button type="button" class="ai-chip-btn" data-poly="5000">5k</button>
+                      <button type="button" class="ai-chip-btn" data-poly="25000">25K (Default)</button>
+                      <button type="button" class="ai-chip-btn" data-poly="50000">50K</button>
+                      <button type="button" class="ai-chip-btn" data-poly="100000">100K</button>
+                      <button type="button" class="ai-chip-btn" data-poly="250000">250K</button>
+                      <button type="button" class="ai-chip-btn" data-poly="500000">500K</button>
+                    </div>
+                    <div class="ai-slider-subtext">Target geometric complexity ceiling (500 to 500,000 polygons).</div>
+                  </div>
+
+                  <div class="setting-item">
+                    <div class="ai-slider-header">
+                      <label class="setting-label" for="aiMaxIterationsInput">Max Agent Steps (Iterations)</label>
+                      <span class="ai-slider-value" id="aiMaxIterationsVal">6</span>
+                    </div>
+                    <input
+                      type="range"
+                      id="aiMaxIterationsInput"
+                      class="ai-slider setting-range"
+                      min="1"
+                      max="25"
+                      step="1"
+                      value="6"
+                    />
+                    <div class="ai-preset-chips" id="aiMaxIterationsChips" style="margin-top: 2px;">
+                      <button type="button" class="ai-chip-btn" data-iterations="3">3 (Fast)</button>
+                      <button type="button" class="ai-chip-btn" data-iterations="6">6 (Default)</button>
+                      <button type="button" class="ai-chip-btn" data-iterations="12">12</button>
+                      <button type="button" class="ai-chip-btn" data-iterations="20">20 (Deep)</button>
+                    </div>
+                    <div class="ai-slider-subtext">Maximum LLM tool-calling turns per request (1–25). Lower values keep generation fast.</div>
+                  </div>
+                </div>
+
+                <div class="settings-ai-toggles-grid">
+                  <div class="setting-item">
+                    <label class="ai-checkbox-label" for="aiCreateTexturesCheck" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="aiCreateTexturesCheck" checked />
+                      <span><strong>Create Textures</strong></span>
+                    </label>
+                    <div class="ai-slider-subtext">AI creates PBR textures when checked, otherwise solid PBR colors are used.</div>
+                  </div>
+
+                  <div class="setting-item">
+                    <label class="ai-checkbox-label" for="aiCreateNormalMapsCheck" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="aiCreateNormalMapsCheck" checked />
+                      <span><strong>Create Normal Maps</strong></span>
+                    </label>
+                    <div class="ai-slider-subtext">AI generates normal/bump maps for surface depth and relief when checked.</div>
+                  </div>
+
+                  <div class="setting-item">
+                    <label class="ai-checkbox-label" for="aiVisualCritiqueCheck" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="aiVisualCritiqueCheck" />
+                      <span><strong>Multi-View Visual Critique</strong></span>
+                    </label>
+                    <div class="ai-slider-subtext">Renders a 4-view + wireframe inspection sheet after modeling so the AI verifies and self-corrects proportions and polygon density.</div>
+                  </div>
+
+                  <div class="setting-item">
+                    <label class="ai-checkbox-label" for="aiCheckZFightingCheck" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="aiCheckZFightingCheck" />
+                      <span><strong>Z-Fighting &amp; Texture Bleeding Check</strong></span>
+                    </label>
+                    <div class="ai-slider-subtext">Automatically checks generated meshes for coplanar overlapping faces so the AI can fix Z-fighting via facet extrude/inset or offset.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 4: Neural 3D Generators (Optional BYO 3D) -->
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="boxes"></i> Neural 3D Generators (Optional BYO 3D)</h4>
+                <div class="ai-slider-subtext">
+                  Enable one or more external 3D generators (via local oMLX / Gradio / FastAPI or cloud API) so the AI Agent can delegate complex organic assets or subtasks.
+                </div>
+
+                <div id="aiNeural3DProvidersList" class="ai-skills-list settings-ai-neural-grid">
+                  <!-- 1. TRELLIS 2 / TRELLIS -->
+                  <div class="ai-neural-provider-card" data-provider-id="trellis">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                      <label class="ai-checkbox-label" for="aiNeuralEnabled_trellis" style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <input type="checkbox" id="aiNeuralEnabled_trellis" data-neural-enable="trellis" />
+                        <span><strong>TRELLIS 2 / TRELLIS</strong></span>
+                      </label>
+                      <button type="button" class="ai-chip-btn" id="btnTestNeural_trellis" data-neural-test="trellis" title="Test TRELLIS Endpoint Connection">Test</button>
+                    </div>
+                    <div class="ai-slider-subtext" style="margin-top: 2px;">Clean SLAT mesh structure &amp; high-fidelity Image/Text-to-3D.</div>
+                    <div id="aiNeuralTestResult_trellis" class="settings-inline-feedback" role="status" aria-live="polite" style="display: none;"></div>
+                    <div id="aiNeuralConfigBody_trellis" style="display: none; margin-top: 8px; flex-direction: column; gap: 6px;">
+                      <div class="ai-input-row" style="gap: 6px;">
+                        <select id="aiNeuralProtocol_trellis" class="ai-select tool-select" data-neural-protocol="trellis" style="width: 130px;">
+                          <option value="omlx">oMLX (Local)</option>
+                          <option value="local_rest">Local REST</option>
+                          <option value="gradio">Gradio WebUI</option>
+                          <option value="fal">Fal.ai (Cloud)</option>
+                          <option value="replicate">Replicate</option>
+                        </select>
+                        <input type="text" id="aiNeuralModel_trellis" class="ai-input" placeholder="mlx-community/TRELLIS.2-4B" style="flex: 1; min-width: 0;" />
+                      </div>
+                      <input type="text" id="aiNeuralUrl_trellis" class="ai-input" placeholder="http://localhost:8000/v1/3d/generations" />
+                      <input type="text" id="aiNeuralKey_trellis" class="ai-input api-key-masked" aria-label="TRELLIS API Key" placeholder="API Key (optional for local oMLX / Gradio)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" />
+                    </div>
+                  </div>
+
+                  <!-- 2. Hunyuan3D -->
+                  <div class="ai-neural-provider-card" data-provider-id="hunyuan3d">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                      <label class="ai-checkbox-label" for="aiNeuralEnabled_hunyuan3d" style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <input type="checkbox" id="aiNeuralEnabled_hunyuan3d" data-neural-enable="hunyuan3d" />
+                        <span><strong>Hunyuan3D</strong></span>
+                      </label>
+                      <button type="button" class="ai-chip-btn" id="btnTestNeural_hunyuan3d" data-neural-test="hunyuan3d" title="Test Hunyuan3D Endpoint Connection">Test</button>
+                    </div>
+                    <div class="ai-slider-subtext" style="margin-top: 2px;">Fast Tencent open-source textured 3D object generation.</div>
+                    <div id="aiNeuralTestResult_hunyuan3d" class="settings-inline-feedback" role="status" aria-live="polite" style="display: none;"></div>
+                    <div id="aiNeuralConfigBody_hunyuan3d" style="display: none; margin-top: 8px; flex-direction: column; gap: 6px;">
+                      <div class="ai-input-row" style="gap: 6px;">
+                        <select id="aiNeuralProtocol_hunyuan3d" class="ai-select tool-select" data-neural-protocol="hunyuan3d" style="width: 130px;">
+                          <option value="omlx">oMLX (Local)</option>
+                          <option value="local_rest">Local REST</option>
+                          <option value="gradio">Gradio WebUI</option>
+                          <option value="fal">Fal.ai (Cloud)</option>
+                          <option value="replicate">Replicate</option>
+                        </select>
+                        <input type="text" id="aiNeuralModel_hunyuan3d" class="ai-input" placeholder="mlx-community/Hunyuan3D-2.1" style="flex: 1; min-width: 0;" />
+                      </div>
+                      <input type="text" id="aiNeuralUrl_hunyuan3d" class="ai-input" placeholder="http://localhost:8000/v1/3d/generations" />
+                      <input type="text" id="aiNeuralKey_hunyuan3d" class="ai-input api-key-masked" aria-label="Hunyuan3D API Key" placeholder="API Key (optional for local oMLX / Gradio)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" />
+                    </div>
+                  </div>
+
+                  <!-- 3. Hi3D (V1.0 to V3.0) -->
+                  <div class="ai-neural-provider-card" data-provider-id="hi3d">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                      <label class="ai-checkbox-label" for="aiNeuralEnabled_hi3d" style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <input type="checkbox" id="aiNeuralEnabled_hi3d" data-neural-enable="hi3d" />
+                        <span><strong>Hi3D (V1.0–V3.0)</strong></span>
+                      </label>
+                      <button type="button" class="ai-chip-btn" id="btnTestNeural_hi3d" data-neural-test="hi3d" title="Test Hi3D Endpoint Connection">Test</button>
+                    </div>
+                    <div class="ai-slider-subtext" style="margin-top: 2px;">High-resolution 2K watertight meshes optimized for 3D printing.</div>
+                    <div id="aiNeuralTestResult_hi3d" class="settings-inline-feedback" role="status" aria-live="polite" style="display: none;"></div>
+                    <div id="aiNeuralConfigBody_hi3d" style="display: none; margin-top: 8px; flex-direction: column; gap: 6px;">
+                      <div class="ai-input-row" style="gap: 6px;">
+                        <select id="aiNeuralProtocol_hi3d" class="ai-select tool-select" data-neural-protocol="hi3d" style="width: 130px;">
+                          <option value="omlx">oMLX (Local)</option>
+                          <option value="local_rest">Local REST</option>
+                          <option value="gradio">Gradio WebUI</option>
+                          <option value="fal">Fal.ai (Cloud)</option>
+                          <option value="replicate">Replicate</option>
+                        </select>
+                        <input type="text" id="aiNeuralModel_hi3d" class="ai-input" placeholder="mlx-community/Hi3D-V3.0" style="flex: 1; min-width: 0;" />
+                      </div>
+                      <input type="text" id="aiNeuralUrl_hi3d" class="ai-input" placeholder="http://localhost:8000/v1/3d/generations" />
+                      <input type="text" id="aiNeuralKey_hi3d" class="ai-input api-key-masked" aria-label="Hi3D API Key" placeholder="API Key (optional for local oMLX / Gradio)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 5: External Image Generator (AI Textures) -->
+              <div class="settings-section">
+                <h4 class="settings-section-title"><i class="app-icon" data-lucide="image"></i> External Image Generator (AI Textures)</h4>
+                <div class="ai-slider-subtext">
+                  Connect an external image generator (Pollinations, OpenAI DALL-E, Stable Diffusion WebUI, Fal.ai, Replicate) for synthesizing AI texture maps.
+                </div>
+
+                <div class="ai-neural-provider-card">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                    <label class="ai-checkbox-label" for="aiImageGenEnabled" style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0;">
+                      <input type="checkbox" id="aiImageGenEnabled" />
+                      <span><strong>Enable AI Image Generator</strong></span>
+                    </label>
+                    <button type="button" class="ai-chip-btn" id="btnTestImageGenGlobal" title="Test Generator Endpoint Connection">Test</button>
+                  </div>
+                  <div class="ai-slider-subtext" style="margin-top: 2px;">When enabled, textures created by the AI Agent and the AI Texture Generator use this image model.</div>
+                  <div id="aiImageGenTestResult" class="settings-inline-feedback" role="status" aria-live="polite" style="display: none;"></div>
+                  <div id="aiImageGenConfigBody" style="display: none; margin-top: 8px; flex-direction: column; gap: 6px;">
+                    <div class="ai-input-row" style="gap: 6px;">
+                      <select id="aiImageGenBackendSelect" class="ai-select tool-select" style="width: 170px;">
+                        <option value="pollinations">Pollinations (Free)</option>
+                        <option value="openai">OpenAI DALL-E</option>
+                        <option value="imagen">Google Imagen / Banana</option>
+                        <option value="fal">Fal.ai Flux</option>
+                        <option value="replicate">Replicate</option>
+                        <option value="sd_webui">SD WebUI / Draw Things (Local)</option>
+                        <option value="custom">Custom REST</option>
+                      </select>
+                      <input type="text" id="aiImageGenModel" class="ai-input" placeholder="Model ID" style="flex: 1; min-width: 0;" />
+                    </div>
+                    <div class="settings-ai-grid">
+                      <input type="text" id="aiImageGenUrl" class="ai-input" placeholder="Endpoint URL" />
+                      <input type="text" id="aiImageGenKey" class="ai-input api-key-masked" aria-label="External Image Generator API Key" placeholder="API Key (optional for Pollinations / Local)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer settings-modal-footer">
+          <button type="button" class="tool-btn" id="btnResetSettings">
+            <span class="btn-icon"><i class="app-icon" data-lucide="rotate-ccw"></i></span>
+            <span class="btn-label">Reset Defaults</span>
+          </button>
+          <div id="settingsFooterFeedback" class="settings-inline-feedback settings-footer-feedback" role="status" aria-live="polite" style="display: none;"></div>
+          <button type="button" class="tool-btn btn-primary" id="btnSettingsDone">Done</button>
+        </div>
+      </dialog>
+
+      <!-- Export Modal Dialog -->
+      <div id="exportModal">
+        <div class="modal-content export-modal-content">
+          <div class="modal-header">
+            <h3><i class="app-icon" data-lucide="download"></i> Export 3D Model</h3>
+            <button class="dialog-btn btn-close" id="btnCloseExport" title="Close"><i class="app-icon" data-lucide="x"></i></button>
+          </div>
+          <div class="modal-body export-modal-body">
+            <div class="export-form-group">
+              <label for="exportFilenameInput" class="export-form-label">Filename</label>
+              <div class="export-input-wrap">
+                <input type="text" id="exportFilenameInput" class="export-text-input" placeholder="model_name" spellcheck="false" autocomplete="off" />
+                <span id="exportExtensionBadge" class="export-ext-badge">.glb</span>
+              </div>
+            </div>
+
+            <div class="export-form-group">
+              <label class="export-form-label">Format</label>
+              <div class="export-format-options" id="exportFormatOptions">
+                <label class="export-format-option active" data-format="glb">
+                  <input type="radio" name="exportModalFormat" value="glb" checked class="export-radio-hidden" />
+                  <div class="format-option-header">
+                    <span class="format-option-name">GLB</span>
+                    <span class="format-option-tag recommended">Recommended</span>
+                  </div>
+                  <div class="format-option-desc">Binary glTF 2.0 with embedded geometry, materials &amp; textures</div>
+                </label>
+
+                <label class="export-format-option" data-format="gltf">
+                  <input type="radio" name="exportModalFormat" value="gltf" class="export-radio-hidden" />
+                  <div class="format-option-header">
+                    <span class="format-option-name">glTF</span>
+                    <span class="format-option-tag">JSON + Bin</span>
+                  </div>
+                  <div class="format-option-desc">Standard glTF JSON scene description with external or embedded buffers</div>
+                </label>
+
+                <label class="export-format-option" data-format="obj">
+                  <input type="radio" name="exportModalFormat" value="obj" class="export-radio-hidden" />
+                  <div class="format-option-header">
+                    <span class="format-option-name">OBJ</span>
+                    <span class="format-option-tag">Wavefront</span>
+                  </div>
+                  <div class="format-option-desc">Universal polygon geometry format for 3D modeling &amp; DCC suites</div>
+                </label>
+
+                <label class="export-format-option" data-format="stl">
+                  <input type="radio" name="exportModalFormat" value="stl" class="export-radio-hidden" />
+                  <div class="format-option-header">
+                    <span class="format-option-name">STL</span>
+                    <span class="format-option-tag">3D Print</span>
+                  </div>
+                  <div class="format-option-desc">Stereolithography triangulated surface mesh for slicing &amp; 3D printing</div>
+                </label>
+              </div>
+            </div>
+
+            <div class="export-form-group">
+              <label class="export-form-label">Scope</label>
+              <div class="export-scope-box">
+                <label class="export-checkbox-container">
+                  <input type="checkbox" id="exportSelectedOnlyCheckbox" class="export-checkbox" />
+                  <span class="export-checkbox-title">Export selected objects only</span>
+                </label>
+                <div id="exportSelectionDetails" class="export-selection-details">
+                  All visible meshes will be exported
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer export-modal-footer">
+            <button class="tool-btn" id="btnCancelExport">Cancel</button>
+            <button class="tool-btn btn-export" id="btnConfirmExport">
+              <span class="btn-icon"><i class="app-icon" data-lucide="download"></i></span>
+              <span class="btn-label">Export</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Capture Screenshot Modal Dialog -->
+      <dialog id="screenshotModal" class="screenshot-dialog" closedby="any" aria-labelledby="screenshotModalTitle">
+        <div class="modal-header screenshot-modal-header">
+          <h3 id="screenshotModalTitle"><i class="app-icon" data-lucide="camera"></i> Capture Screenshot</h3>
+          <button type="button" class="dialog-btn btn-close" id="btnCloseScreenshot" title="Close" aria-label="Close">
+            <i class="app-icon" data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal-body screenshot-modal-body">
+          <div class="export-form-group">
+            <label for="screenshotFilenameInput" class="export-form-label">Filename</label>
+            <div class="export-input-wrap">
+              <input
+                type="text"
+                id="screenshotFilenameInput"
+                class="export-text-input"
+                placeholder="screenshot"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <span id="screenshotExtensionBadge" class="export-ext-badge">.jpg</span>
+            </div>
+          </div>
+
+          <div class="export-form-group">
+            <label class="export-form-label">Capture Mode</label>
+            <div class="screenshot-mode-options" id="screenshotModeOptions">
+              <label class="screenshot-mode-option active" data-mode="current">
+                <input type="radio" name="screenshotMode" value="current" checked class="export-radio-hidden" />
+                <div class="format-option-header">
+                  <span class="format-option-name">Current Perspective</span>
+                  <span class="format-option-tag recommended">1 JPG</span>
+                </div>
+                <div class="format-option-desc">Single JPEG image from the current camera perspective</div>
+              </label>
+
+              <label class="screenshot-mode-option" data-mode="4-directions">
+                <input type="radio" name="screenshotMode" value="4-directions" class="export-radio-hidden" />
+                <div class="format-option-header">
+                  <span class="format-option-name">4 Directions</span>
+                  <span class="format-option-tag">ZIP · 4 JPG</span>
+                </div>
+                <div class="format-option-desc">Current camera + 3 × 90° angles at the same distance &amp; elevation</div>
+              </label>
+
+              <label class="screenshot-mode-option" data-mode="8-directions">
+                <input type="radio" name="screenshotMode" value="8-directions" class="export-radio-hidden" />
+                <div class="format-option-header">
+                  <span class="format-option-name">8 Directions</span>
+                  <span class="format-option-tag">ZIP · 8 JPG</span>
+                </div>
+                <div class="format-option-desc">Current camera + 7 × 45° angles at the same distance &amp; elevation</div>
+              </label>
+            </div>
+          </div>
+
+          <div class="screenshot-note">
+            <i class="app-icon" data-lucide="info"></i>
+            <span>The ground grid is automatically hidden in captured images.</span>
+          </div>
+        </div>
+        <div class="modal-footer screenshot-modal-footer">
+          <button type="button" class="tool-btn" id="btnCancelScreenshot">Cancel</button>
+          <button type="button" class="tool-btn btn-primary" id="btnConfirmScreenshot">
+            <span class="btn-icon"><i class="app-icon" data-lucide="download"></i></span>
+            <span class="btn-label">OK</span>
+          </button>
+        </div>
+      </dialog>
+
+      <!-- AI Chat Image Preview Modal Dialog -->
+      <dialog
+        id="aiImagePreviewModal"
+        class="ai-image-preview-dialog"
+        closedby="any"
+        aria-labelledby="aiImagePreviewTitle"
+      >
+        <div class="modal-header ai-image-preview-header">
+          <div class="ai-image-preview-title-group">
+            <h3 id="aiImagePreviewTitle">
+              <i class="app-icon" data-lucide="image"></i>
+              <span id="aiImagePreviewTitleText">Image Preview</span>
+            </h3>
+            <span id="aiImagePreviewMeta" class="ai-image-preview-meta"></span>
+          </div>
+          <button
+            type="button"
+            class="dialog-btn btn-close"
+            id="btnCloseAIImagePreview"
+            title="Close Preview"
+            aria-label="Close Preview"
+            autofocus
+          >
+            <i class="app-icon" data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="ai-image-preview-body">
+          <img id="aiImagePreviewImg" class="ai-image-preview-img" src="" alt="Attached image preview" />
+        </div>
+      </dialog>
+
+      <!-- Heightmap & Mix Texture 2-Tab Paint Editor Modal Dialog -->
+      <div id="heightmapPaintModal">
+        <div class="modal-content heightmap-paint-dialog" role="dialog" aria-modal="true" aria-labelledby="heightmapPaintModalTitle">
+          <div class="modal-header">
+            <h3 id="heightmapPaintModalTitle"><i class="app-icon" data-lucide="brush"></i> Heightmap &amp; Mix Texture Paint Editor</h3>
+            <button type="button" class="dialog-btn btn-close" id="btnCloseHeightmapPaintModal" title="Close"><i class="app-icon" data-lucide="x"></i></button>
+          </div>
+
+          <!-- 2-Tab Switcher: Tab 1 Heightmap (Grayscale) [Default], Tab 2 Mix Texture (RGB) -->
+          <div class="prompt-help-tabs" id="heightmapPaintModalTabs">
+            <button type="button" class="prompt-tab-btn active" id="paintModalTabHeight" data-paint-tab="height">
+              <i class="app-icon" data-lucide="mountain"></i> Heightmap (Grayscale)
+            </button>
+            <button type="button" class="prompt-tab-btn" id="paintModalTabMix" data-paint-tab="mix">
+              <i class="app-icon" data-lucide="layers"></i> Mix Texture (RGB)
+            </button>
+          </div>
+
+          <div class="modal-body heightmap-paint-modal-body">
+            <div class="heightmap-paint-layout">
+              <!-- Left: Interactive 2D Paint Canvas -->
+              <div class="heightmap-paint-canvas-wrap">
+                <canvas
+                  id="heightmapPaintCanvas"
+                  width="256"
+                  height="256"
+                  class="heightmap-paint-canvas"
+                  title="Left-Click and drag to paint"
+                ></canvas>
+                <div class="tool-sublabel" id="heightmapPaintCanvasHint" style="text-align: center; margin-top: 6px;">
+                  Painting on black ground in grayscale: White raises terrain, Black lowers it.
+                </div>
+              </div>
+
+              <!-- Right: Brush Tools (Size, Smoothness, Color / Channels) -->
+              <div class="heightmap-paint-controls">
+                <div class="sculpt-section-title"><i class="app-icon" data-lucide="brush"></i> Brush Settings</div>
+
+                <div class="sculpt-slider-row">
+                  <div class="sculpt-slider-header">
+                    <label class="sculpt-slider-label" for="heightmapBrushSizeRange">Brush Size</label>
+                    <input type="number" id="heightmapBrushSizeNum" class="tool-number" min="2" max="120" step="1" value="28" style="width: 54px; text-align: right;" aria-label="Brush Size Value" />
+                  </div>
+                  <input type="range" id="heightmapBrushSizeRange" min="2" max="120" step="1" value="28" class="tool-range" />
+                </div>
+
+                <div class="sculpt-slider-row">
+                  <div class="sculpt-slider-header">
+                    <label class="sculpt-slider-label" for="heightmapBrushSmoothnessRange">Smoothness</label>
+                    <div class="tool-row" style="gap: 3px;">
+                      <input type="number" id="heightmapBrushSmoothnessNum" class="tool-number" min="0" max="100" step="5" value="75" style="width: 50px; text-align: right;" aria-label="Brush Smoothness Value" />
+                      <span class="tool-sublabel">%</span>
+                    </div>
+                  </div>
+                  <input type="range" id="heightmapBrushSmoothnessRange" min="0" max="100" step="5" value="75" class="tool-range" />
+                </div>
+
+                <!-- Tab 1 Controls: Grayscale Brush -->
+                <div id="paintModalGrayscaleControls" class="heightmap-paint-mode-group">
+                  <div class="sculpt-slider-row">
+                    <div class="sculpt-slider-header">
+                      <label class="sculpt-slider-label" for="heightmapBrushGrayRange">Grayscale Value</label>
+                      <span id="heightmapBrushGrayVal" class="sculpt-slider-val">255 (White)</span>
+                    </div>
+                    <input type="range" id="heightmapBrushGrayRange" min="0" max="255" step="1" value="255" class="tool-range" />
+                  </div>
+
+                  <div class="tool-row" style="gap: 4px; margin-top: 4px;">
+                    <button type="button" id="btnPaintGrayWhite" class="sculpt-btn active" style="flex: 1; font-size: 10px;">White (255)</button>
+                    <button type="button" id="btnPaintGrayMid" class="sculpt-btn" style="flex: 1; font-size: 10px;">Gray (128)</button>
+                    <button type="button" id="btnPaintGrayBlack" class="sculpt-btn" style="flex: 1; font-size: 10px;">Black (0)</button>
+                  </div>
+
+                  <div class="tool-row" style="gap: 6px; margin-top: 6px;">
+                    <button type="button" id="btnPaintClearBlack" class="sculpt-btn" style="flex: 1; font-size: 11px;">
+                      <i class="app-icon" data-lucide="eraser"></i> Clear Black
+                    </button>
+                    <button type="button" id="btnPaintUploadHeight" class="sculpt-btn" style="flex: 1; font-size: 11px;">
+                      <i class="app-icon" data-lucide="upload"></i> Upload
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Tab 2 Controls: RGB Mix Texture Brush -->
+                <div id="paintModalMixControls" class="heightmap-paint-mode-group" style="display: none;">
+                  <div class="tool-label" style="margin-bottom: 4px;">Mix Channel / Color</div>
+                  <div style="display: flex; flex-direction: column; gap: 5px;">
+                    <button type="button" id="btnPaintChannelRed" class="sculpt-btn" style="justify-content: flex-start; border-left: 4px solid #ef4444;">
+                      Red (Texture 1)
+                    </button>
+                    <button type="button" id="btnPaintChannelGreen" class="sculpt-btn active" style="justify-content: flex-start; border-left: 4px solid #22c55e;">
+                      Green (Texture 2 / Path)
+                    </button>
+                    <button type="button" id="btnPaintChannelBlue" class="sculpt-btn" style="justify-content: flex-start; border-left: 4px solid #3b82f6;">
+                      Blue (Texture 3 / Base)
+                    </button>
+                  </div>
+
+                  <div class="tool-row" style="margin-top: 6px; justify-content: space-between;">
+                    <label class="tool-label" for="heightmapPaintCustomColor">Custom RGB</label>
+                    <input type="color" id="heightmapPaintCustomColor" value="#00ff00" class="path-extrusion-color-input" />
+                  </div>
+
+                  <div class="tool-row" style="gap: 6px; margin-top: 6px;">
+                    <button type="button" id="btnPaintResetMixFromHeight" class="sculpt-btn" style="flex: 1; font-size: 11px;">
+                      <i class="app-icon" data-lucide="sparkles"></i> Auto-Mix
+                    </button>
+                    <button type="button" id="btnPaintUploadMix" class="sculpt-btn" style="flex: 1; font-size: 11px;">
+                      <i class="app-icon" data-lucide="upload"></i> Upload RGB
+                    </button>
+                  </div>
+                </div>
+
+                <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 8px; margin-top: auto;">
+                  <button type="button" id="btnPaintUndoStroke" class="sculpt-btn" style="width: 100%; height: 28px;">
+                    <i class="app-icon" data-lucide="undo-2"></i> Undo Last Stroke
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer export-modal-footer">
+            <button type="button" class="tool-btn" id="btnCancelHeightmapPaint">Cancel</button>
+            <button type="button" class="tool-btn tool-btn-primary" id="btnConfirmHeightmapPaint">
+              <span class="btn-icon"><i class="app-icon" data-lucide="check"></i></span>
+              <span class="btn-label">OK &amp; Redraw Mesh</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast">
+        <span id="toastIcon"><i class="app-icon" data-lucide="info"></i></span>
+        <span id="toastText">Message</span>
+      </div>
+    </div>
+  </body>
+</html>

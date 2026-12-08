@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeshEditor Web Component — StackBlitz Showcase</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-badge">WEB COMPONENT</span>
+        <h1 class="brand-title">MeshEditor Studio Integration</h1>
+      </div>
+      <div class="header-status">
+        <span id="engineBadge" class="status-pill status-connecting">Initializing...</span>
+        <button id="btnOpenNewTab" class="btn-header-action" title="Open showcase in a standalone browser tab">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+          Open in New Tab
+        </button>
+        <a href="https://github.com/peer2p/mesheditor" target="_blank" rel="noreferrer" class="btn-github">
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="app-workspace">
+      <!-- Left Host Sidebar: Host Controls & Actions -->
+      <aside class="host-sidebar">
+        <div class="sidebar-section">
+          <h3>Primitives & Models</h3>
+          <div class="button-grid">
+            <button id="btnAddCube" class="btn-action">+ Cube</button>
+            <button id="btnAddSphere" class="btn-action">+ Sphere</button>
+            <button id="btnAddCylinder" class="btn-action">+ Cylinder</button>
+            <button id="btnAddTorus" class="btn-action">+ Torus</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>Quick Materials</h3>
+          <div class="color-palette">
+            <button class="color-swatch" data-color="#3b82f6" style="background:#3b82f6" title="Blue"></button>
+            <button class="color-swatch" data-color="#10b981" style="background:#10b981" title="Green"></button>
+            <button class="color-swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+            <button class="color-swatch" data-color="#ef4444" style="background:#ef4444" title="Red"></button>
+            <button class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Purple"></button>
+            <button class="color-swatch" data-color="#06b6d4" style="background:#06b6d4" title="Cyan"></button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>Editor Layout Controls</h3>
+          <label class="toggle-control">
+            <input type="checkbox" id="toggleTopToolbar" checked />
+            <span>Top Toolbar</span>
+          </label>
+          <label class="toggle-control">
+            <input type="checkbox" id="toggleOutliner" checked />
+            <span>Scene Outliner</span>
+          </label>
+          <label class="toggle-control">
+            <input type="checkbox" id="toggleInspector" checked />
+            <span>Inspector Sidebar</span>
+          </label>
+          <label class="toggle-control">
+            <input type="checkbox" id="toggleStats" checked />
+            <span>Status Footer</span>
+          </label>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>Plugin System</h3>
+          <p class="section-desc">Extend MeshEditor dynamically via plugins:</p>
+          <button id="btnToggleAssetPlugin" class="btn-plugin btn-plugin-active" title="Click to test Asset Pipeline validation">
+            Asset Pipeline: Validate Budget
+          </button>
+          <button id="btnToggleLightingPlugin" class="btn-plugin btn-plugin-active" title="Click to cycle Studio Lighting preset">
+            Studio Lighting: Toggle Preset
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>Live Telemetry</h3>
+          <div class="telemetry-box">
+            <div class="telemetry-row"><span>Meshes:</span> <strong id="telemetryMeshes">0</strong></div>
+            <div class="telemetry-row"><span>Active Mesh:</span> <strong id="telemetrySelected">None</strong></div>
+            <div class="telemetry-row"><span>FPS:</span> <strong id="telemetryFps">0</strong></div>
+          </div>
+        </div>
+
+        <!-- Host Event Stream inside Left Sidebar -->
+        <div class="sidebar-section host-events-section">
+          <div class="section-header-row">
+            <h3>Host Event Stream</h3>
+            <button id="btnClearLog" class="btn-sm" title="Clear log">Clear</button>
+          </div>
+          <div id="eventLog" class="event-stream-list">
+            <div class="event-entry event-info">Waiting for editor-ready event...</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: MeshEditor Custom Element -->
+      <main class="editor-container">
+        <!-- The Custom Element -->
+        <mesh-editor id="editor" layout="stackpanel"></mesh-editor>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
